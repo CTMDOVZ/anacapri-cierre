@@ -1,0 +1,7 @@
+# El repo es PÚBLICO: aquí va lo que nunca debe subirse
+Traspaso proyecto Anacapri.md
+*.csv
+pedidos/
+web/
+.DS_Store
+__pycache__/
