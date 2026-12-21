@@ -366,13 +366,18 @@ function nuevaSolicitud(cuerpo, d, idTurno){
         t.appendChild(el("div",{class:"mini",text:"¿A cambio tomas un turno suyo?"}));
         var sel2 = el("select",{class:"campo"});
         sel2.appendChild(el("option",{value:"",text:"No, solo me cubre"}));
-        var misDias = d.misTurnos.filter(function(m){ return m.id!==turno.id; }).map(function(m){ return m.fecha; });
-        var elTrabaja = deEl.some(function(x){ return x.fecha===turno.fecha; });
-        if(elTrabaja){ sel2.options[0].textContent = "Ese día ya trabaja: elige su turno de ese día"; sel2.options[0].disabled = true; }
+        function cruza(a,b){ return a.fecha===b.fecha && minutos(a.entrada)<minutos(b.salida) && minutos(b.entrada)<minutos(a.salida); }
+        var misOtros = d.misTurnos.filter(function(m){ return m.id!==turno.id; });
+        var chocanConMio = deEl.filter(function(x){ return cruza(x, turno); });   /* turnos suyos que se cruzan con el que entrego */
+        if(chocanConMio.length){ sel2.options[0].textContent = "Ese horario ya trabaja: elige su turno que se cruza"; sel2.options[0].disabled = true; }
         deEl.forEach(function(x){
-          var choca = misDias.indexOf(x.fecha)>=0 || (elTrabaja && x.fecha!==turno.fecha);
-          var o=el("option",{value:x.id,text:fCorta(x.fecha)+" · "+x.entrada+" – "+x.salida+(misDias.indexOf(x.fecha)>=0?" (ya trabajas ese día)":choca?" (no: ese día ya trabaja)":"")});
-          if(choca) o.disabled=true; if(x.id===f.idTurnoCompanero) o.selected=true; sel2.appendChild(o); });
+          var meCruza = misOtros.some(function(m){ return cruza(m, x); });
+          var bloquea = chocanConMio.some(function(c){ return c.id!==x.id; });
+          var o=el("option",{value:x.id,text:fCorta(x.fecha)+" · "+x.entrada+" – "+x.salida+(meCruza?" (se cruza con otro turno tuyo)":bloquea?" (no se puede)":"")});
+          if(meCruza||bloquea) o.disabled=true; if(x.id===f.idTurnoCompanero) o.selected=true; sel2.appendChild(o); });
+        /* Lo que se ve elegido es lo que se envía (evita enviar "solo me cubre" sin querer). */
+        if(sel2.selectedOptions[0] && sel2.selectedOptions[0].disabled){ var libre = Array.prototype.filter.call(sel2.options, function(o){ return !o.disabled; })[0]; if(libre) libre.selected = true; }
+        f.idTurnoCompanero = sel2.value;
         sel2.addEventListener("change",function(){ f.idTurnoCompanero=sel2.value; });
         t.appendChild(sel2);
         t.appendChild(el("div",{class:"mini",html:'Escríbele <span class="opcional">(opcional)</span>'}));
