@@ -126,6 +126,8 @@ function calcularLibres(d, dias){
 function dibujarDisponibilidad(cuerpo, d){
   cuerpo.innerHTML = "";
   var dias = bloquesADias(d);
+  var maxDias = d.maxDias || 2;
+  function diasMarcados(){ return d.dias.filter(function(x){ return dias[x.fecha].modo!=="puedo"; }).length; }
   var fin = sumarDias(d.semana, 6);
   var titulo = "Semana del "+fCorta(d.semana)+" al "+fCorta(fin);
 
@@ -143,7 +145,7 @@ function dibujarDisponibilidad(cuerpo, d){
 
   var intro = el("div",{class:"tarjeta intro"},[
     el("b",{text:titulo}),
-    el("p",{class:"ayuda",text:"Marca solo lo que NO puedes. Lo que dejes libre lo usamos para armar tu horario. Tienes hasta el "+fLarga(d.hasta)+" para enviarla o corregirla."}),
+    el("p",{class:"ayuda",text:"Marca solo lo que NO puedes, en máximo "+(d.maxDias||2)+" días (un día completo también cuenta). Lo que dejes libre lo usamos para armar tu horario. Tienes hasta el "+fLarga(d.hasta)+" para enviarla o corregirla."}),
     d.enviado ? el("div",{class:"check ok",text:"✓ Ya la enviaste ("+fCorta(d.enviado.cuando.slice(0,10))+", "+d.enviado.cuando.slice(11,16)+"). Si cambias algo, vuelve a enviarla."}) : null
   ]);
   cuerpo.appendChild(intro);
@@ -159,6 +161,8 @@ function dibujarDisponibilidad(cuerpo, d){
     resumen.className = "disp-resumen "+(falta?"mal":"ok");
     resumen.appendChild(el("b",{text:"Dejas libres ~"+horasTxt(libres)}));
     resumen.appendChild(el("span",{text:" · tu contrato: "+d.horasContrato+" h"}));
+    var n = diasMarcados();
+    resumen.appendChild(el("div",{class:"ayuda",text:"Días con restricción: "+n+" de "+maxDias+(n>=maxDias?" (máximo)":"")}));
     if(falta) resumen.appendChild(el("div",{class:"ayuda",text:"Con esto no llegas a tus horas. Revisa si puedes liberar más."}));
     if(findeBloq) resumen.appendChild(el("div",{class:"ayuda",text:"Ojo: viernes, sábado y domingo se necesita a todo el equipo."}));
   }
@@ -171,6 +175,10 @@ function dibujarDisponibilidad(cuerpo, d){
       el("b",{text:fLarga(x.fecha).replace(/^./,function(c){ return c.toUpperCase(); })}),
       el("span",{class:"ayuda",text:x.tienda ? "Tienda: "+x.tienda.replace("-"," – ") : "Tienda cerrada"})]));
     card.appendChild(segmentos(st.modo,[["puedo","Puedo todo el día"],["horas","No puedo algunas horas"],["nada","No puedo nada","malo"]],function(m){
+      if(m!=="puedo" && st.modo==="puedo" && diasMarcados() >= maxDias){
+        modal("Ya alcanzaste el máximo",[el("p",{text:"Solo puedes marcar "+maxDias+" días con restricción por semana. Si necesitas este día, primero cambia otro a \u201cPuedo todo el día\u201d."})]);
+        return;
+      }
       st.modo = m; if(m==="horas" && !st.rangos.length) st.rangos.push({desde:"",hasta:""});
       var nuevo = pintarDia(x); card.replaceWith(nuevo); actualizarResumen();
     }));

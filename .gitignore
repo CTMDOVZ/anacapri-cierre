@@ -14,3 +14,4 @@ __pycache__/
 *.local.txt
 app/herramientas/*.csv
 app/dist/
+app/capturas/

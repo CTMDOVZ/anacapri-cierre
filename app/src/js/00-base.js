@@ -25,7 +25,7 @@ function api(accion, datos){
     function sinRed(){ var e=new Error("No hay conexión. Revisa el internet e intenta de nuevo."); e.red=true; rechazar(e); }
     if(EN_GOOGLE){ google.script.run.withSuccessHandler(fin).withFailureHandler(sinRed).api(req); return; }
     var ctrl = ("AbortController" in window) ? new AbortController() : null;
-    var t = setTimeout(function(){ if(ctrl) ctrl.abort(); }, 45000);
+    var t = setTimeout(function(){ if(ctrl) ctrl.abort(); }, 90000);
     fetch(API_URL, {method:"POST", headers:{"Content-Type":"text/plain;charset=utf-8"}, body:JSON.stringify(req), redirect:"follow", credentials:"omit", signal:ctrl?ctrl.signal:undefined})
       .then(function(r){ clearTimeout(t); return r.json(); })
       .then(fin, function(){ clearTimeout(t); sinRed(); });

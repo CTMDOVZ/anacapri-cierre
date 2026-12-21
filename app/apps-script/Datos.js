@@ -70,6 +70,7 @@ var INICIAL = {
   ],
   'Ajustes': [
     ['Días de disponibilidad', 'lunes,martes', 'Días en que la gente puede enviar su disponibilidad para la semana siguiente.'],
+    ['Máx. días con restricción', '2', 'Cuántos días por semana puede alguien marcar que no puede (todo el día o algunas horas).'],
     ['Horas Full', '48', 'Horas por semana de un contrato Full.'],
     ['Horas Part', '24', 'Horas por semana de un contrato Part.'],
     ['Días de sesión', '30', 'Cuántos días dura abierta la sesión en un celular.']

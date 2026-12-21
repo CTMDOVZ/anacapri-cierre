@@ -53,6 +53,8 @@ function horasLibres_(semana, bloques, horasTienda) {
   return Math.round(total / 6) / 10;
 }
 
+function maxDiasRestriccion_() { return Math.max(1, Number(ajuste_('Máx. días con restricción', '2')) || 2); }
+
 function disponibilidadObtener_(u) {
   var v = ventanaDisponibilidad_();
   var semana = v.semana;
@@ -66,7 +68,7 @@ function disponibilidadObtener_(u) {
   return {
     abierta: v.abierta, semana: semana, hasta: v.hasta, abre: v.abre, diasVentana: v.dias,
     dias: [0, 1, 2, 3, 4, 5, 6].map(function (i) { return { fecha: sumarDias_(semana, i), nombre: DIAS[i], tienda: horas[i] }; }),
-    horasContrato: u.horas, contrato: u.contrato, tienda: u.tienda,
+    horasContrato: u.horas, contrato: u.contrato, tienda: u.tienda, maxDias: maxDiasRestriccion_(),
     enviado: envio ? { cuando: String(envio['Enviado']), descanso: String(envio['Descanso preferido'] || ''),
       comentario: String(envio['Comentario'] || ''), horasLibres: Number(envio['Horas libres (aprox.)']) || 0 } : null,
     bloques: bloques
@@ -87,6 +89,10 @@ function disponibilidadGuardar_(u, d) {
     return { fecha: f, todoElDia: false, desde: desde, hasta: hasta };
   });
   if (bloques.length > 40) throw err_('Son demasiados bloques. Simplifica tu disponibilidad.');
+  var diasMarcados = {};
+  bloques.forEach(function (b) { diasMarcados[b.fecha] = true; });
+  var max = maxDiasRestriccion_();
+  if (Object.keys(diasMarcados).length > max) throw err_('Ya alcanzaste el máximo de ' + max + ' días con restricción. Quita uno para poder marcar otro.');
   var descanso = String(d.descanso || '').toLowerCase();
   if (descanso && ['lunes', 'martes', 'miércoles', 'jueves'].indexOf(descanso) < 0) throw err_('El descanso solo puede ser de lunes a jueves.');
   var libres = horasLibres_(semana, bloques, horarioTienda_(u.tienda));
