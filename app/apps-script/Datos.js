@@ -10,6 +10,7 @@ var HOJA = {
   SEMANAS: 'Semanas',
   TURNOS: 'Turnos',
   SOLICITUDES: 'Solicitudes',
+  CAMBIOS: 'Cambios de turno',
   CHECKLIST: 'Checklist apertura',
   APERTURAS: 'Aperturas',
   CONFIG: 'Configuración',
@@ -39,6 +40,9 @@ var ESQUEMA = {
   'Solicitudes': { cab: ['ID', 'Creada', 'Tipo', 'Estado', 'Usuario', 'Nombre', 'Tienda', 'Fecha', 'Turno', 'ID turno', 'Desde', 'Hasta',
     'Compañero', 'Nombre compañero', 'Turno del compañero', 'ID turno compañero', 'Motivo / mensaje', 'Foto', 'Respondida', 'Respuesta'],
     texto: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20] },
+  'Cambios de turno': { cab: ['Fecha del cambio', 'ID solicitud', 'Tienda', 'Contrato', 'Pidió el cambio', 'Turno que entregó',
+    'Aceptó', 'Turno que entregó a cambio', 'Mensaje', 'Respuesta'], texto: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
+    nota: 'Registro de cada cambio de turno aceptado. Se llena solo; no hace falta editarlo.' },
   'Checklist apertura': { cab: ['Orden', 'Tarea', 'Tienda (vacío = todas)'], texto: [2, 3] },
   'Aperturas': { cab: ['ID', 'Fecha', 'Enviado', 'Tienda', 'Usuario', 'Nombre', 'Hora de llegada', 'Fondo de caja (S/)', 'Tareas hechas',
     'Tareas pendientes', 'Observaciones', 'Foto'], texto: [1, 2, 3, 4, 5, 6, 7, 9, 10, 11, 12] },
@@ -55,7 +59,7 @@ var ESQUEMA = {
     texto: [1, 2, 8] }
 };
 
-var ESQUEMA_V = '3';
+var ESQUEMA_V = '4';
 
 var INICIAL = {
   'Tiendas': [

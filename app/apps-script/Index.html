@@ -1078,7 +1078,9 @@ function nuevaSolicitud(cuerpo, d, idTurno){
 
     if(turno && f.tipo==="cambio"){
       t.appendChild(el("div",{class:"pregunta",text:"3. ¿Con quién?"}));
-      if(!d.equipo.length) t.appendChild(el("p",{class:"ayuda",text:"No hay compañeros registrados en tu tienda."}));
+      var contrato = (Sesion.perfil && Sesion.perfil.contrato) || "";
+      t.appendChild(el("p",{class:"ayuda",text:"Solo puedes cambiar con compañeros que también son "+(contrato||"de tu mismo contrato")+"."}));
+      if(!d.equipo.length) t.appendChild(el("p",{class:"ayuda alerta",text:"No hay otros compañeros "+contrato+" en tu tienda."}));
       var sel = el("select",{class:"campo"});
       sel.appendChild(el("option",{value:"",text:"Elige a tu compañero"}));
       d.equipo.forEach(function(c){ var o=el("option",{value:c.usuario,text:c.nombre}); if(c.usuario===f.companero) o.selected=true; sel.appendChild(o); });

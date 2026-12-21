@@ -37,7 +37,7 @@ function solicitudesListar_(u) {
     mias: todas.filter(function (s) { return s.usuario === u.usuario; }).reverse().map(limpiar),
     recibidas: todas.filter(function (s) { return s.companero === u.usuario; }).reverse().map(limpiar),
     misTurnos: turnosDe_({ usuario: u.usuario, desde: hoy, hasta: hasta, soloPublicados: true }).map(limpiarTurno_),
-    equipo: equipo_(u.tienda).filter(function (x) { return x.usuario !== u.usuario; }),
+    equipo: equipo_(u.tienda).filter(function (x) { return x.usuario !== u.usuario && mismoContrato_(x, u); }),
     turnosEquipo: turnosDe_({ tienda: u.tienda, desde: hoy, hasta: hasta, soloPublicados: true })
       .filter(function (t) { return t.usuario !== u.usuario; }).map(limpiarTurno_)
   };
@@ -63,6 +63,7 @@ function solicitudesCrear_(u, d) {
     if (d.tipo === 'cambio') {
       var c = buscarUsuario_(d.companero);
       if (!c || !c.activo || c.usuario === u.usuario) throw err_('Elige al compañero con quien quieres cambiar.');
+      if (!mismoContrato_(c, u)) throw err_('Solo puedes cambiar con compañeros que también son ' + (u.contrato || 'de tu mismo contrato') + '.');
       var tc = null;
       if (d.idTurnoCompanero) {
         tc = turnoPorId_(d.idTurnoCompanero);
@@ -110,6 +111,8 @@ function solicitudesResponder_(u, d) {
       actualizar_(HOJA.SOLICITUDES, s._fila, { 'Estado': 'Rechazada', 'Respondida': ahora_(), 'Respuesta': respuesta });
       return { ok: true, estado: 'Rechazada' };
     }
+    var pide = buscarUsuario_(s.usuario);
+    if (pide && !mismoContrato_(pide, u)) throw err_('Solo se puede cambiar entre compañeros con el mismo contrato (Part con Part, Full con Full).');
     var ta = turnoPorId_(s.idTurno);
     if (!ta || ta.usuario !== s.usuario) throw err_('El turno de ' + s.nombre + ' ya cambió. No se puede aplicar.');
     if (ta.fecha < hoy_()) throw err_('Ese turno ya pasó.');
@@ -132,6 +135,9 @@ function solicitudesResponder_(u, d) {
       actualizar_(HOJA.TURNOS, tb._fila, { 'Usuario': s.usuario, 'Nombre': a ? a.nombre : s.nombre, 'Nota': (tb.nota ? tb.nota + ' · ' : '') + cambio + ' (antes: ' + u.nombre + ')' });
     }
     actualizar_(HOJA.SOLICITUDES, s._fila, { 'Estado': 'Aceptada', 'Respondida': ahora_(), 'Respuesta': respuesta });
+    agregar_(HOJA.CAMBIOS, [{ 'Fecha del cambio': ahora_(), 'ID solicitud': s.id, 'Tienda': ta.tienda, 'Contrato': u.contrato,
+      'Pidió el cambio': s.nombre, 'Turno que entregó': textoTurno_(ta), 'Aceptó': u.nombre,
+      'Turno que entregó a cambio': tb ? textoTurno_(tb) : 'Solo cubrió', 'Mensaje': s.motivo || '', 'Respuesta': respuesta }]);
     return { ok: true, estado: 'Aceptada' };
   });
 }

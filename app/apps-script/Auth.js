@@ -107,5 +107,10 @@ function cambiarClave_(u, d) {
 /* Compañeros activos de una tienda (para cambios de turno). */
 function equipo_(tienda) {
   return usuarios_().filter(function (x) { return x.activo && x.tienda === tienda && !esGerente_(x); })
-    .map(function (x) { return { usuario: x.usuario, nombre: x.nombre }; });
+    .map(function (x) { return { usuario: x.usuario, nombre: x.nombre, contrato: x.contrato }; });
+}
+
+/* Los cambios de turno solo entre el mismo tipo de contrato (Part con Part, Full con Full). */
+function mismoContrato_(a, b) {
+  return String(a.contrato || '').trim().toLowerCase() === String(b.contrato || '').trim().toLowerCase();
 }
