@@ -5,3 +5,5 @@ pedidos/
 web/
 .DS_Store
 __pycache__/
+.clasp.json
+.clasprc.json
