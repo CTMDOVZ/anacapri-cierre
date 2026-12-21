@@ -1,0 +1,60 @@
+/* ---------- Inicio ---------- */
+
+VISTAS.inicio = {pintar: function(vista){
+  var p = Sesion.perfil || {};
+  var hora = new Date().getHours();
+  var saludo = hora < 12 ? "Buenos días" : hora < 19 ? "Buenas tardes" : "Buenas noches";
+  vista.appendChild(el("div",{class:"saludo"},[
+    el("h1",{text:saludo+", "+String(p.nombre||"").split(" ")[0]}),
+    el("p",{class:"ayuda",text:(p.tienda?p.tienda+" · ":"")+fLarga(hoyLocal())})
+  ]));
+  var avisos = el("div",{class:"avisos"}, [el("div",{class:"tarjeta cargando chica"},[el("div",{class:"spinner"})])]);
+  vista.appendChild(avisos);
+
+  var mods = [
+    {ruta:"apertura", icono:"☀️", titulo:"Apertura", texto:"Al llegar a la tienda"},
+    {ruta:"cierre", icono:"🌙", titulo:"Cierre", texto:"Inventario y caja de la noche"},
+    {ruta:"horarios", icono:"🗓️", titulo:"Horarios", texto:"Tu horario, disponibilidad y solicitudes"},
+    {ruta:"cuenta", icono:"👤", titulo:"Mi cuenta", texto:"Datos y contraseña"}
+  ];
+  vista.appendChild(el("div",{class:"modulos"}, mods.map(function(m){
+    return el("button",{class:"modulo",onclick:function(){ ir(m.ruta); }},[
+      el("span",{class:"modulo-icono",text:m.icono}), el("b",{text:m.titulo}), el("small",{text:m.texto})]);
+  })));
+
+  api("inicio").then(function(d){
+    Sesion.perfil = d.perfil; Sesion.guardar();
+    avisos.innerHTML = "";
+    /* Turno de hoy */
+    var hoyTxt;
+    if(d.turnosHoy.length){
+      hoyTxt = d.turnosHoy.map(function(t){ return t.entrada+" – "+t.salida+(t.tienda!==p.tienda?" en "+t.tienda:""); }).join(" y ");
+      avisos.appendChild(tarjetaAviso("⏰","Hoy trabajas", hoyTxt, "azul", function(){ ir("horarios"); }));
+    } else if(d.publicadoEstaSemana){
+      avisos.appendChild(tarjetaAviso("🌴","Hoy descansas", d.proximo ? "Tu próximo turno: "+fCorta(d.proximo.fecha)+", "+d.proximo.entrada+" – "+d.proximo.salida : "", "verde", function(){ ir("horarios"); }));
+    } else {
+      avisos.appendChild(tarjetaAviso("🗓️","El horario de esta semana aún no está publicado","Se publica los domingos.", "", function(){ ir("horarios"); }));
+    }
+    if(d.porResponder){
+      avisos.appendChild(tarjetaAviso("🔁", d.porResponder===1?"Un compañero te pidió un cambio de turno":d.porResponder+" compañeros te pidieron cambio de turno","Tócalo para aceptar o rechazar.", "rojo", function(){ ir("horarios/solicitudes"); }));
+    }
+    var disp = d.disponibilidad;
+    if(disp.abierta){
+      avisos.appendChild(tarjetaAviso(disp.enviada?"✅":"✍️",
+        disp.enviada ? "Ya enviaste tu disponibilidad" : "Envía tu disponibilidad",
+        "Para la semana del "+fCorta(disp.semana)+". Puedes "+(disp.enviada?"corregirla":"enviarla")+" hasta el "+fLarga(disp.hasta)+".",
+        disp.enviada?"verde":"amarillo", function(){ ir("horarios/disponibilidad"); }));
+    }
+  }, function(e){
+    avisos.innerHTML = "";
+    avisos.appendChild(el("div",{class:"tarjeta chica"},[el("p",{class:"alerta",text:e.message})]));
+  });
+}};
+
+function tarjetaAviso(icono, titulo, texto, color, accion){
+  return el("button",{class:"aviso-card "+(color||""),onclick:accion},[
+    el("span",{class:"aviso-icono",text:icono}),
+    el("span",{class:"aviso-txt"},[el("b",{text:titulo}), texto?el("small",{text:texto}):null]),
+    el("span",{class:"aviso-flecha",text:"›"})
+  ]);
+}

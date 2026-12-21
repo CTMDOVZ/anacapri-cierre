@@ -8,3 +8,9 @@ __pycache__/
 .clasp.json
 .clasprc.json
 .claude/
+
+# Contraseñas temporales y datos de personal (nunca al repo público)
+*.local.json
+*.local.txt
+app/herramientas/*.csv
+app/dist/
