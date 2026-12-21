@@ -147,7 +147,8 @@ function horarioObtener_(u, d) {
   var pub = semanasPublicadas_();
   var semanas = [{ lunes: actual, publicado: !!pub[actual], etiqueta: 'Esta semana' },
                  { lunes: siguiente, publicado: !!pub[siguiente], etiqueta: 'Próxima semana' }];
-  var semana = (d.semana === siguiente) ? siguiente : actual;
+  var semana = (d.semana === siguiente || d.semana === actual) ? d.semana
+    : ((pub[siguiente] && (!pub[actual] || diaSemana_(hoy) === 6)) ? siguiente : actual);  /* sin elegir: la que sirve más */
   var tienda = (esGerente_(u) && d.tienda) ? String(d.tienda) : u.tienda;
   var base = { hoy: hoy, semana: semana, semanas: semanas, tienda: tienda, miUsuario: u.usuario,
     tiendas: esGerente_(u) ? tiendas_().map(function (t) { return t.nombre; }) : [u.tienda],

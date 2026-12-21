@@ -32,6 +32,8 @@ VISTAS.inicio = {pintar: function(vista){
       avisos.appendChild(tarjetaAviso("⏰","Hoy trabajas", hoyTxt, "azul", function(){ ir("horarios"); }));
     } else if(d.publicadoEstaSemana){
       avisos.appendChild(tarjetaAviso("🌴","Hoy descansas", d.proximo ? "Tu próximo turno: "+fCorta(d.proximo.fecha)+", "+d.proximo.entrada+" – "+d.proximo.salida : "", "verde", function(){ ir("horarios"); }));
+    } else if(d.proximo){
+      avisos.appendChild(tarjetaAviso("🗓️","Ya salió tu horario","Tu próximo turno: "+fCorta(d.proximo.fecha)+", "+d.proximo.entrada+" – "+d.proximo.salida, "azul", function(){ Horarios.semana = d.proximo.semana; ir("horarios"); }));
     } else {
       avisos.appendChild(tarjetaAviso("🗓️","El horario de esta semana aún no está publicado","Se publica los domingos.", "", function(){ ir("horarios"); }));
     }

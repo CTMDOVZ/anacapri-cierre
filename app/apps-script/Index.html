@@ -274,8 +274,9 @@ body[data-vista="cierre"] .tb-in{max-width:1100px}
 .pildora{background:var(--crema);color:var(--tinta);font-weight:800;font-size:14px;padding:5px 12px;border-radius:99px}
 .pildora.ok{background:#E3F4EA;color:var(--verde)}
 .campo.chico{width:auto;font-size:16px;padding:9px 12px}
-select.campo{appearance:none;-webkit-appearance:none;background:#fff url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='14' height='9'><path d='M1 1l6 6 6-6' stroke='%232F4E7A' stroke-width='2.5' fill='none'/></svg>") no-repeat right 14px center;padding-right:38px;font-size:18px}
-.campo.hora{width:auto;min-width:104px;font-size:18px;padding:11px 34px 11px 12px}
+select.campo{width:100%;font:700 18px var(--txt);color:var(--tinta);padding:13px 16px;border:2px solid var(--crema-2);border-radius:14px;outline:none;margin-bottom:4px;
+  appearance:none;-webkit-appearance:none;background:#fff url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='14' height='9'><path d='M1 1l6 6 6-6' stroke='%232F4E7A' stroke-width='2.5' fill='none'/></svg>") no-repeat right 14px center;padding-right:38px;font-size:18px}
+.campo.hora{margin-bottom:0;width:auto;min-width:104px;font-size:18px;padding:11px 34px 11px 12px}
 .seccion-titulo{font-family:var(--deco);font-size:22px;letter-spacing:2px;text-transform:uppercase;color:var(--rojo);margin:22px 4px 10px}
 .fila-chips{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
 .chip-btn{border:2px solid var(--crema-2);background:var(--papel);border-radius:99px;padding:9px 16px;font:800 15px var(--txt);color:var(--tinta);cursor:pointer}
@@ -305,13 +306,16 @@ select.campo{appearance:none;-webkit-appearance:none;background:#fff url("data:i
 .equipo-dia{padding:10px 0;border-bottom:1.5px dashed var(--crema-2)}
 .equipo-dia:last-child{border-bottom:0}
 .equipo-dia.hoy .equipo-titulo{color:var(--azul-osc)}
-.equipo-titulo{font-weight:800;font-size:15px;text-transform:capitalize;color:var(--gris);margin-bottom:6px}
+.equipo-titulo{font-weight:800;font-size:15px;color:var(--gris);margin-bottom:6px}
+.equipo-titulo:first-letter{text-transform:uppercase}
 .equipo-fila{display:flex;align-items:center;gap:10px;padding:4px 0}
 .equipo-fila.yo .equipo-nom{font-weight:800;color:var(--azul-osc)}
 .equipo-nom{flex:1}
 .equipo-hora{font-weight:800;font-variant-numeric:tabular-nums}
 
 /* Disponibilidad */
+.dia-disp .segmentos{display:grid;grid-template-columns:1fr 1fr 1fr;gap:4px}
+.dia-disp .segmentos button{min-width:0;white-space:normal;line-height:1.2;font-size:14px;padding:10px 6px}
 .dia-disp.nada{background:#FFF7F4}
 .dia-disp.horas{background:#FBFDFF}
 .rango{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:10px;font-weight:700}
@@ -322,10 +326,10 @@ select.campo{appearance:none;-webkit-appearance:none;background:#fff url("data:i
 .alerta{color:var(--rojo)}
 
 /* Solicitudes */
-.sol-cab{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
-.sol-turno{font-weight:800;color:var(--azul-osc);margin:6px 0}
-.tarjeta.sol{padding:16px 18px;margin-bottom:10px}
-.tarjeta.sol.destacada{border:2.5px solid #E0A82E}
+.solic-cab{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.solic-turno{font-weight:800;color:var(--azul-osc);margin:6px 0}
+.tarjeta.solic{padding:16px 18px;margin-bottom:10px}
+.tarjeta.solic.destacada{border:2.5px solid #E0A82E}
 .mensaje{background:var(--crema);border-radius:12px;padding:10px 14px;font-style:italic}
 .opciones{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
 .opcion{border:2.5px solid var(--crema-2);background:#fff;border-radius:14px;padding:12px;cursor:pointer;font:inherit;color:inherit;display:flex;flex-direction:column;gap:2px;text-align:left}
@@ -355,6 +359,13 @@ body[data-vista="cierre"] .pasos{padding-top:4px}
   .segmentos button{font-size:14px;padding:10px 8px}
   h2{font-size:26px}
 }
+@media (max-width:600px){
+  .dia-disp .rango > span:first-child{flex-basis:100%}
+  .campo.hora{min-width:0;width:112px}
+}
+
+select.campo:focus{border-color:var(--azul-2);box-shadow:0 0 0 4px rgba(141,176,214,.35)}
+select.campo option:disabled{color:#AAA}
 
 </style>
 </head>
@@ -683,6 +694,8 @@ VISTAS.inicio = {pintar: function(vista){
       avisos.appendChild(tarjetaAviso("⏰","Hoy trabajas", hoyTxt, "azul", function(){ ir("horarios"); }));
     } else if(d.publicadoEstaSemana){
       avisos.appendChild(tarjetaAviso("🌴","Hoy descansas", d.proximo ? "Tu próximo turno: "+fCorta(d.proximo.fecha)+", "+d.proximo.entrada+" – "+d.proximo.salida : "", "verde", function(){ ir("horarios"); }));
+    } else if(d.proximo){
+      avisos.appendChild(tarjetaAviso("🗓️","Ya salió tu horario","Tu próximo turno: "+fCorta(d.proximo.fecha)+", "+d.proximo.entrada+" – "+d.proximo.salida, "azul", function(){ Horarios.semana = d.proximo.semana; ir("horarios"); }));
     } else {
       avisos.appendChild(tarjetaAviso("🗓️","El horario de esta semana aún no está publicado","Se publica los domingos.", "", function(){ ir("horarios"); }));
     }
@@ -733,7 +746,6 @@ function pintarMiHorario(cuerpo){
   cargando(cuerpo);
   api("horario.obtener",{semana:Horarios.semana, tienda:Horarios.tienda}).then(function(d){
     cuerpo.innerHTML = "";
-    Horarios.semana = d.semana;
     var barra = el("div",{class:"fila-chips"});
     d.semanas.forEach(function(s){
       barra.appendChild(el("button",{class:"chip-btn"+(s.lunes===d.semana?" sel":""),onclick:function(){ Horarios.semana=s.lunes; pintarMiHorario(cuerpo); }},[
@@ -857,7 +869,7 @@ function dibujarDisponibilidad(cuerpo, d){
   var intro = el("div",{class:"tarjeta intro"},[
     el("b",{text:titulo}),
     el("p",{class:"ayuda",text:"Marca solo lo que NO puedes. Lo que dejes libre lo usamos para armar tu horario. Tienes hasta el "+fLarga(d.hasta)+" para enviarla o corregirla."}),
-    d.enviado ? el("div",{class:"check ok",text:"✓ Ya la enviaste ("+d.enviado.cuando.slice(5,16).replace(" "," a las ")+"). Si cambias algo, vuelve a enviarla."}) : null
+    d.enviado ? el("div",{class:"check ok",text:"✓ Ya la enviaste ("+fCorta(d.enviado.cuando.slice(0,10))+", "+d.enviado.cuando.slice(11,16)+"). Si cambias algo, vuelve a enviarla."}) : null
   ]);
   cuerpo.appendChild(intro);
 
@@ -988,8 +1000,8 @@ function listaSolicitudes(cuerpo, d){
   var hist = d.recibidas.filter(function(s){ return s.estado!=="Pendiente"; });
   if(hist.length){
     cuerpo.appendChild(el("div",{class:"seccion-titulo",text:"Cambios que te pidieron"}));
-    hist.forEach(function(s){ cuerpo.appendChild(el("div",{class:"tarjeta sol"},[
-      el("div",{class:"sol-cab"},[el("b",{text:s.nombre+" · "+s.turno}), el("span",{class:"estado "+claseEstado(s.estado),text:s.estado})])])); });
+    hist.forEach(function(s){ cuerpo.appendChild(el("div",{class:"tarjeta solic"},[
+      el("div",{class:"solic-cab"},[el("b",{text:s.nombre+" · "+s.turno}), el("span",{class:"estado "+claseEstado(s.estado),text:s.estado})])])); });
   }
 }
 
@@ -999,9 +1011,9 @@ function tarjetaMia(s, cuerpo){
   if(s.tipo==="Permiso por horas") det.push("No estarás de "+s.desde+" a "+s.hasta);
   if(s.motivo) det.push("“"+s.motivo+"”");
   if(s.respuesta) det.push("Respuesta: “"+s.respuesta+"”");
-  return el("div",{class:"tarjeta sol"},[
-    el("div",{class:"sol-cab"},[el("b",{text:s.tipo}), el("span",{class:"estado "+claseEstado(s.estado),text:s.estado==="Pendiente"?"Esperando a tu compañero":s.estado})]),
-    el("div",{class:"sol-turno",text:s.turno}),
+  return el("div",{class:"tarjeta solic"},[
+    el("div",{class:"solic-cab"},[el("b",{text:s.tipo}), el("span",{class:"estado "+claseEstado(s.estado),text:s.estado==="Pendiente"?"Esperando a tu compañero":s.estado})]),
+    el("div",{class:"solic-turno",text:s.turno}),
     el("div",{class:"ayuda"}, det.map(function(t){ return el("div",{text:t}); })),
     s.foto ? el("a",{href:s.foto,target:"_blank",rel:"noopener",class:"btn-link",text:"Ver imagen adjunta"}) : null,
     s.estado==="Pendiente" ? el("button",{class:"btn-link rojo",text:"Cancelar solicitud",onclick:function(){
@@ -1025,9 +1037,9 @@ function tarjetaRecibida(s, cuerpo){
       return false;
     }}]);
   }
-  return el("div",{class:"tarjeta sol destacada"},[
-    el("div",{class:"sol-cab"},[el("b",{text:s.nombre+" te pide un cambio"}), el("span",{class:"estado amarillo",text:"Por responder"})]),
-    el("div",{class:"sol-turno",text:"Su turno: "+s.turno}),
+  return el("div",{class:"tarjeta solic destacada"},[
+    el("div",{class:"solic-cab"},[el("b",{text:s.nombre+" te pide un cambio"}), el("span",{class:"estado amarillo",text:"Por responder"})]),
+    el("div",{class:"solic-turno",text:"Su turno: "+s.turno}),
     el("p",{class:"ayuda",text:cambioTxt}),
     s.motivo ? el("p",{class:"mensaje",text:"“"+s.motivo+"”"}) : null,
     el("div",{class:"sino"},[el("button",{class:"malo",text:"Rechazar",onclick:function(){ responder(false); }}), el("button",{class:"sel",text:"Aceptar",onclick:function(){ responder(true); }})])
@@ -1077,7 +1089,13 @@ function nuevaSolicitud(cuerpo, d, idTurno){
         t.appendChild(el("div",{class:"mini",text:"¿A cambio tomas un turno suyo?"}));
         var sel2 = el("select",{class:"campo"});
         sel2.appendChild(el("option",{value:"",text:"No, solo me cubre"}));
-        deEl.forEach(function(x){ var o=el("option",{value:x.id,text:fCorta(x.fecha)+" · "+x.entrada+" – "+x.salida}); if(x.id===f.idTurnoCompanero) o.selected=true; sel2.appendChild(o); });
+        var misDias = d.misTurnos.filter(function(m){ return m.id!==turno.id; }).map(function(m){ return m.fecha; });
+        var elTrabaja = deEl.some(function(x){ return x.fecha===turno.fecha; });
+        if(elTrabaja){ sel2.options[0].textContent = "Ese día ya trabaja: elige su turno de ese día"; sel2.options[0].disabled = true; }
+        deEl.forEach(function(x){
+          var choca = misDias.indexOf(x.fecha)>=0 || (elTrabaja && x.fecha!==turno.fecha);
+          var o=el("option",{value:x.id,text:fCorta(x.fecha)+" · "+x.entrada+" – "+x.salida+(misDias.indexOf(x.fecha)>=0?" (ya trabajas ese día)":choca?" (no: ese día ya trabaja)":"")});
+          if(choca) o.disabled=true; if(x.id===f.idTurnoCompanero) o.selected=true; sel2.appendChild(o); });
         sel2.addEventListener("change",function(){ f.idTurnoCompanero=sel2.value; });
         t.appendChild(sel2);
         t.appendChild(el("div",{class:"mini",html:'Escríbele <span class="opcional">(opcional)</span>'}));

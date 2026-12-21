@@ -106,6 +106,6 @@ function cambiarClave_(u, d) {
 
 /* Compañeros activos de una tienda (para cambios de turno). */
 function equipo_(tienda) {
-  return usuarios_().filter(function (x) { return x.activo && x.tienda === tienda; })
+  return usuarios_().filter(function (x) { return x.activo && x.tienda === tienda && !esGerente_(x); })
     .map(function (x) { return { usuario: x.usuario, nombre: x.nombre }; });
 }

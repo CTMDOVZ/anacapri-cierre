@@ -20,7 +20,7 @@ function aperturaGuardar_(u, d) {
     var cfg = aperturaConfig_(u, { tienda: tienda });
     var hechas = (d.hechas || []).map(String).filter(function (t) { return cfg.tareas.indexOf(t) >= 0; });
     var pendientes = cfg.tareas.filter(function (t) { return hechas.indexOf(t) < 0; });
-    var fondo = Number(d.fondo);
+    var fondo = (d.fondo === '' || d.fondo == null) ? NaN : Number(d.fondo);
     if (!isFinite(fondo) || fondo < 0) throw err_('Escribe el fondo de caja.');
     if (pendientes.length && texto_(d.observaciones, 500).length < 3) throw err_('Cuéntanos por qué quedaron tareas pendientes.');
     var foto = d.foto ? guardarFoto_(d.foto, hoy_() + ' ' + tienda + ' - Apertura', 'APERTURAS') : '';

@@ -68,6 +68,13 @@ function solicitudesCrear_(u, d) {
         tc = turnoPorId_(d.idTurnoCompanero);
         if (!tc || tc.usuario !== c.usuario || tc.fecha < hoy_()) throw err_('Ese turno de tu compañero ya no está disponible.');
       }
+      /* Que el cambio se pueda aplicar: nadie queda con dos turnos el mismo día. */
+      var choqueC = turnosDe_({ usuario: c.usuario, desde: t.fecha, hasta: t.fecha }).filter(function (x) { return !tc || x.id !== tc.id; });
+      if (choqueC.length) throw err_(c.nombre + ' ya trabaja ese día. Elige a otra persona o intercambia ese mismo turno suyo.');
+      if (tc) {
+        var choqueU = turnosDe_({ usuario: u.usuario, desde: tc.fecha, hasta: tc.fecha }).filter(function (x) { return x.id !== t.id; });
+        if (choqueU.length) throw err_('Tú ya trabajas el ' + DIAS[diaSemana_(tc.fecha)] + '. Elige otro turno de ' + c.nombre.split(' ')[0] + '.');
+      }
       fila['Estado'] = 'Pendiente';
       fila['Compañero'] = c.usuario;
       fila['Nombre compañero'] = c.nombre;
