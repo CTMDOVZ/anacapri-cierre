@@ -273,7 +273,7 @@ function hoyClave(){ var d=new Date(); return "cierre-"+d.getFullYear()+"-"+(d.g
 function guardarBorrador(){
   try{ localStorage.setItem("cierre-ult", JSON.stringify({tienda:st.tienda,nombre:st.nombre})); }catch(e){}
   try{ localStorage.setItem(hoyClave(), JSON.stringify({st:st,paso:paso})); }
-  catch(e){ try{ var c2=JSON.parse(JSON.stringify(st)); (c2.caja.compras||[]).forEach(function(x){ x.foto=""; }); localStorage.setItem(hoyClave(), JSON.stringify({st:c2,paso:paso})); }catch(e2){} }
+  catch(e){ try{ var c2=JSON.parse(JSON.stringify(st)); (c2.caja.compras||[]).forEach(function(x){ x.foto=""; }); c2.caja.fotoIzipay=""; localStorage.setItem(hoyClave(), JSON.stringify({st:c2,paso:paso})); }catch(e2){} }
 }
 function cargarBorrador(){
   try{
@@ -440,6 +440,7 @@ function pintar(){
     var ings = c.ingreso==="si" ? (c.ingresos||[]) : [];
     linea("Ingresos de efectivo", ings.length ? ings.map(function(y){return soles(y.monto)+" ("+String(y.quien||"").trim()+")";}).join(", ") : "No");
     linea("¿Falta sencillo?", c.sencillo==="si" ? (c.urgente==="si"?"Sí, URGENTE: ":"Sí: ")+c.sencilloQue.trim() : "No", c.sencillo==="si"&&c.urgente==="si");
+    linea("Foto cierre Izipay", c.fotoIzipay ? "Sí" : "No se pudo imprimir", !c.fotoIzipay);
     r.appendChild(res);
     app.appendChild(r);
   }
@@ -491,7 +492,8 @@ function comprimirFoto(file, cb){
   lector.onerror = function(){ cb(""); };
   lector.readAsDataURL(file);
 }
-function campoFoto(cp, re){
+function campoFoto(cp, re, o){
+  o = o || {}; var K = o.campo || "foto", SIN = o.sin || "sinFactura";
   var box = el("div",{class:"foto-box"});
   var input = el("input",{type:"file",accept:"image/*",capture:"environment",class:"oculto"});
   input.addEventListener("change",function(){
@@ -499,20 +501,20 @@ function campoFoto(cp, re){
     estado.textContent = "Guardando foto…";
     comprimirFoto(f, function(url){
       if(!url){ estado.textContent = "No se pudo leer la foto. Intenta de nuevo."; return; }
-      cp.foto = url; cp.sinFactura = false; guardarBorrador(); re();
+      cp[K] = url; cp[SIN] = false; guardarBorrador(); re();
     });
   });
   var estado = el("div",{class:"aviso-extra"});
-  if(cp.foto){
-    box.appendChild(el("img",{class:"foto-prev",src:cp.foto,alt:"Factura"}));
+  if(cp[K]){
+    box.appendChild(el("img",{class:"foto-prev",src:cp[K],alt:o.alt||"Factura"}));
     box.appendChild(el("div",{class:"foto-acciones"},[
       el("span",{class:"foto-ok",text:"✓ Foto lista"}),
       el("button",{type:"button",class:"mas foto-btn",text:"📷 Repetir foto",onclick:function(){ input.click(); }})]));
   } else {
-    box.appendChild(el("button",{type:"button",class:"btn sig foto-cam",text:"📷 Tomar foto de la factura",onclick:function(){ input.click(); }}));
+    box.appendChild(el("button",{type:"button",class:"btn sig foto-cam",text:o.boton||"📷 Tomar foto de la factura",onclick:function(){ input.click(); }}));
     box.appendChild(el("label",{class:"sin-factura"},[
-      (function(){ var ck=el("input",{type:"checkbox"}); ck.checked=!!cp.sinFactura; ck.addEventListener("change",function(){ cp.sinFactura=ck.checked; guardarBorrador(); re(); }); return ck; })(),
-      " No me dieron factura"]));
+      (function(){ var ck=el("input",{type:"checkbox"}); ck.checked=!!cp[SIN]; ck.addEventListener("change",function(){ cp[SIN]=ck.checked; guardarBorrador(); re(); }); return ck; })(),
+      o.no||" No me dieron factura"]));
   }
   box.appendChild(input); box.appendChild(estado);
   return box;
@@ -609,6 +611,11 @@ function pintarCaja(){
     ss.appendChild(sino(c.urgente,[["no","No"],["si","Sí, urgente",true]],function(v){ c.urgente=v; re(); }));
     t.appendChild(ss);
   }
+
+  t.appendChild(el("div",{class:"pregunta",text:"Foto del cierre de Izipay"}));
+  t.appendChild(el("p",{class:"ayuda",style:"margin:-4px 0 10px",text:"Último paso: haz el cierre en el POS de Izipay y tómale foto a la hojita que se imprime. Que se lean bien los montos."}));
+  t.appendChild(campoFoto(c, re, {campo:"fotoIzipay", sin:"sinIzipay", alt:"Cierre de Izipay",
+    boton:"📷 Tomar foto de la hojita de Izipay", no:" No se pudo imprimir la hojita"}));
   return t;
 }
 
@@ -654,6 +661,7 @@ function validar(){
     }
     if(!c.sencillo) return "Dinos si falta sencillo.";
     if(c.sencillo==="si" && (!c.sencilloQue.trim()||!c.urgente)) return "Dinos qué sencillo necesitas y si es urgente.";
+    if(!c.fotoIzipay && !c.sinIzipay) return "Toma la foto de la hojita del cierre de Izipay.";
   }
   return "";
 }
@@ -670,7 +678,8 @@ function paquete(){
       compras:c.compro==="si"?c.compras.map(function(x){return {que:x.que.trim(),sacado:num(x.sacado),costo:num(x.costo),vuelto:num(x.vuelto),pos:x.pos==="si",foto:x.foto||"",sinFactura:!!x.sinFactura};}):[],
       retiros:c.retiro==="si"?c.retiros.map(function(y){return {monto:num(y.monto),quien:String(y.quien||"").trim(),hora:y.hora||"",nota:String(y.nota||"").trim()};}):[],
       ingresos:c.ingreso==="si"?(c.ingresos||[]).map(function(y){return {monto:num(y.monto),quien:String(y.quien||"").trim(),hora:y.hora||"",nota:String(y.nota||"").trim()};}):[],
-      faltaSencillo:c.sencillo==="si", sencilloQue:c.sencillo==="si"?c.sencilloQue.trim():"", urgente:c.sencillo==="si"&&c.urgente==="si"}};
+      faltaSencillo:c.sencillo==="si", sencilloQue:c.sencillo==="si"?c.sencilloQue.trim():"", urgente:c.sencillo==="si"&&c.urgente==="si",
+      fotoIzipay:c.fotoIzipay||"", sinIzipay:!c.fotoIzipay&&!!c.sinIzipay}};
 }
 
 function enviar(){

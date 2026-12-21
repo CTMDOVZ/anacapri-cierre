@@ -16,7 +16,7 @@ var ENCABEZADOS = {
   Cierres: ['ID', 'Fecha de cierre', 'Enviado', 'Tienda', 'Encargado', 'Efectivo en caja (S/)', '¿Cuadró con POS?',
             'Faltó / Sobró', 'Diferencia (S/)', 'Motivo diferencia', 'N° compras', 'Total compras (S/)',
             '¿Falta sencillo?', 'Sencillo pedido', '¿Urgente?', 'Sabores sin stock', 'Insumos sin stock', 'Alertas',
-            'N° retiros', 'Total retiros (S/)', 'N° ingresos', 'Total ingresos (S/)'],
+            'N° retiros', 'Total retiros (S/)', 'N° ingresos', 'Total ingresos (S/)', 'Foto cierre Izipay'],
   Helados: ['ID', 'Fecha de cierre', 'Tienda', 'Sabor', 'Cantidad', '¿Sin stock?', '¿Sabor nuevo?'],
   Insumos: ['ID', 'Fecha de cierre', 'Tienda', 'Insumo', 'Unidad', 'Cantidad', '¿Sin stock?'],
   Compras: ['ID', 'Fecha de cierre', 'Tienda', 'Encargado', 'Qué se compró', 'Sacado de caja (S/)', 'Costo (S/)',
@@ -149,13 +149,16 @@ function guardarCierre(p) {
     if (!c.cuadro) alertas.unshift('Caja no cuadró: ' + (c.tipoDif === 'falto' ? 'faltó' : 'sobró') + ' S/ ' + numero_(c.montoDif).toFixed(2));
     if (c.faltaSencillo && c.urgente) alertas.push('Sencillo URGENTE');
     if (nuevos.length) alertas.push('Sabor nuevo: ' + nuevos.join(', '));
+    var fotoIzipay = '';
+    if (c.fotoIzipay) fotoIzipay = guardarFoto_(c.fotoIzipay, fecha + ' ' + tienda + ' - Cierre Izipay');
+    else alertas.push('Sin foto del cierre de Izipay' + (c.sinIzipay ? ' (no se pudo imprimir)' : ''));
 
     ss.getSheetByName(HOJA.CIERRES).appendRow([
       id, fecha, ahora, tienda, encargado, numero_(c.efectivo), c.cuadro ? 'Sí' : 'No',
       c.cuadro ? '' : (c.tipoDif === 'falto' ? 'Faltó' : 'Sobró'), c.cuadro ? 0 : numero_(c.montoDif),
       c.cuadro ? '' : texto_(c.motivoDif, 300), compras.length, totalCompras,
       c.faltaSencillo ? 'Sí' : 'No', c.faltaSencillo ? texto_(c.sencilloQue, 200) : '', c.faltaSencillo ? (c.urgente ? 'Sí' : 'No') : '',
-      sinH.join(', '), sinI.join(', '), alertas.join(' · '), retiros.length, suma(retiros), ingresos.length, suma(ingresos)
+      sinH.join(', '), sinI.join(', '), alertas.join(' · '), retiros.length, suma(retiros), ingresos.length, suma(ingresos), fotoIzipay
     ]);
     var hh = ss.getSheetByName(HOJA.HELADOS);
     if (!hh.getRange(1, 7).getValue()) hh.getRange(1, 7).setValue('¿Sabor nuevo?').setFontWeight('bold').setBackground('#2F4E7A').setFontColor('#FFFFFF');
