@@ -16,7 +16,7 @@ var ENCABEZADOS = {
   Cierres: ['ID', 'Fecha de cierre', 'Enviado', 'Tienda', 'Encargado', 'Efectivo en caja (S/)', '¿Cuadró con POS?',
             'Faltó / Sobró', 'Diferencia (S/)', 'Motivo diferencia', 'N° compras', 'Total compras (S/)',
             '¿Falta sencillo?', 'Sencillo pedido', '¿Urgente?', 'Sabores sin stock', 'Insumos sin stock', 'Alertas',
-            'N° retiros', 'Total retiros (S/)', 'N° ingresos', 'Total ingresos (S/)', 'Foto cierre Izipay'],
+            'N° retiros', 'Total retiros (S/)', 'N° ingresos', 'Total ingresos (S/)', 'Foto cierre Izipay', 'Tipo de cierre'],
   Helados: ['ID', 'Fecha de cierre', 'Tienda', 'Sabor', 'Cantidad', '¿Sin stock?', '¿Sabor nuevo?'],
   Insumos: ['ID', 'Fecha de cierre', 'Tienda', 'Insumo', 'Unidad', 'Cantidad', '¿Sin stock?'],
   Compras: ['ID', 'Fecha de cierre', 'Tienda', 'Encargado', 'Qué se compró', 'Sacado de caja (S/)', 'Costo (S/)',
@@ -55,6 +55,7 @@ var ORDEN_PIZARRA = [['Choco bitter', 'Chocolate Bitter'], ['Chocolate'], ['Gian
 function doGet(e) {
   var p = (e && e.parameter) || {};
   if (p.api === 'config') return json_(seguro_(obtenerConfig));
+  if (p.api === 'permisos') return json_(seguro_(permisos_));
   return HtmlService.createHtmlOutputFromFile('Index')
     .setTitle('Cierre de tienda · Anacapri')
     .addMetaTag('viewport', 'width=device-width, initial-scale=1, maximum-scale=1')
@@ -78,6 +79,12 @@ function seguro_(fn) {
 
 function json_(o) {
   return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON);
+}
+
+/* Dice si el script tiene todos sus permisos (sin el de Drive no se guardan las fotos). */
+function permisos_() {
+  var falta = ScriptApp.getAuthorizationInfo(ScriptApp.AuthMode.FULL).getAuthorizationStatus() === ScriptApp.AuthorizationStatus.REQUIRED;
+  return { completos: !falta };
 }
 
 function libro_() {
@@ -131,6 +138,10 @@ function ordenarComoPizarra_(datos) {
 
 /* ---------- Guardar un cierre ---------- */
 
+/* El cierre de inventario y el de caja llegan por separado y cada uno es una fila de la hoja Cierres.
+   Sin tipo es un cierre completo, de una tablet que todavía tiene abierta la página anterior. */
+var TIPO_CIERRE = { inventario: 'Inventario', caja: 'Caja' };
+
 function guardarCierre(p) {
   var lock = LockService.getScriptLock();
   lock.waitLock(20000);
@@ -138,6 +149,8 @@ function guardarCierre(p) {
     var ss = libro_();
     var cfg = obtenerConfig();
     if (!p || cfg.tiendas.indexOf(p.tienda) < 0) throw new Error('CIERRE:Tienda no válida.');
+    if (p.tipo && !TIPO_CIERRE[p.tipo]) throw new Error('CIERRE:Tipo de cierre no válido.');
+    var conInventario = p.tipo !== 'caja', conCaja = p.tipo !== 'inventario';
     var id = texto_(p.id, 40) || Utilities.getUuid();
     if (yaExiste_(ss, id)) return { ok: true, repetido: true };
 
@@ -145,12 +158,12 @@ function guardarCierre(p) {
     var fecha = fechaDeCierre_(ahora);
     var tienda = p.tienda;
     var encargado = texto_(p.encargado, 60);
-    var c = p.caja || {};
+    var c = (conCaja && p.caja) || {};
 
-    var helados = (p.helados || []).map(function (h) { return [id, fecha, tienda, texto_(h.nombre, 40), numero_(h.cantidad), h.nuevo ? 'Sí' : '']; })
+    var helados = ((conInventario && p.helados) || []).map(function (h) { return [id, fecha, tienda, texto_(h.nombre, 40), numero_(h.cantidad), h.nuevo ? 'Sí' : '']; })
       .filter(function (r) { return r[3]; });
     var nuevos = helados.filter(function (r) { return r[5] === 'Sí'; }).map(function (r) { return r[3]; });
-    var insumos = (p.insumos || []).map(function (h) { return [id, fecha, tienda, texto_(h.nombre, 60), texto_(h.unidad, 20), numero_(h.cantidad)]; });
+    var insumos = ((conInventario && p.insumos) || []).map(function (h) { return [id, fecha, tienda, texto_(h.nombre, 60), texto_(h.unidad, 20), numero_(h.cantidad)]; });
     var sinH = helados.filter(function (r) { return r[4] === 0; }).map(function (r) { return r[3]; });
     var sinI = insumos.filter(function (r) { return r[5] === 0; }).map(function (r) { return r[3]; });
 
@@ -162,7 +175,8 @@ function guardarCierre(p) {
       if (!x.pos) alertas.push('Compra "' + texto_(x.que, 40) + '" sin registrar en POS');
       var foto = '';
       if (x.foto) foto = guardarFoto_(x.foto, fecha + ' ' + tienda + ' - ' + texto_(x.que, 40).replace(/^'/, '') + ' (S ' + costo.toFixed(2) + ')');
-      else alertas.push('Compra "' + texto_(x.que, 40) + '" sin foto de factura');
+      if (x.foto && !esLink_(foto)) alertas.push('La foto de la compra "' + texto_(x.que, 40) + '" no se guardó');
+      if (!x.foto) alertas.push('Compra "' + texto_(x.que, 40) + '" sin foto de factura');
       return [id, fecha, tienda, encargado, texto_(x.que, 120), sacado, costo, vuelto, dif, dif === 0 ? 'Sí' : 'No', x.pos ? 'Sí' : 'No', foto];
     });
     function movs(lista, tipo) {
@@ -173,20 +187,25 @@ function guardarCierre(p) {
     var retiros = movs(c.retiros, 'Retiro'), ingresos = movs(c.ingresos, 'Ingreso');
     var suma = function (l) { return l.reduce(function (a, r) { return a + r[5]; }, 0); };
     var totalCompras = compras.reduce(function (a, r) { return a + r[6]; }, 0);
-    if (!c.cuadro) alertas.unshift('Caja no cuadró: ' + (c.tipoDif === 'falto' ? 'faltó' : 'sobró') + ' S/ ' + numero_(c.montoDif).toFixed(2));
+    if (conCaja && !c.cuadro) alertas.unshift('Caja no cuadró: ' + (c.tipoDif === 'falto' ? 'faltó' : 'sobró') + ' S/ ' + numero_(c.montoDif).toFixed(2));
     if (c.faltaSencillo && c.urgente) alertas.push('Sencillo URGENTE');
     if (nuevos.length) alertas.push('Sabor nuevo: ' + nuevos.join(', '));
     var fotoIzipay = '';
     if (c.fotoIzipay) fotoIzipay = guardarFoto_(c.fotoIzipay, fecha + ' ' + tienda + ' - Cierre Izipay');
-    else alertas.push('Sin foto del cierre de Izipay' + (c.sinIzipay ? ' (no se pudo imprimir)' : ''));
+    if (c.fotoIzipay && !esLink_(fotoIzipay)) alertas.push('La foto del cierre de Izipay no se guardó');
+    if (conCaja && !c.fotoIzipay) alertas.push('Sin foto del cierre de Izipay' + (c.sinIzipay ? ' (no se pudo imprimir)' : ''));
 
     ss.getSheetByName(HOJA.CIERRES).appendRow([
-      id, fecha, ahora, tienda, encargado, numero_(c.efectivo), c.cuadro ? 'Sí' : 'No',
+      id, fecha, ahora, tienda, encargado
+    ].concat(conCaja ? [
+      numero_(c.efectivo), c.cuadro ? 'Sí' : 'No',
       c.cuadro ? '' : (c.tipoDif === 'falto' ? 'Faltó' : 'Sobró'), c.cuadro ? 0 : numero_(c.montoDif),
       c.cuadro ? '' : texto_(c.motivoDif, 300), compras.length, totalCompras,
-      c.faltaSencillo ? 'Sí' : 'No', c.faltaSencillo ? texto_(c.sencilloQue, 200) : '', c.faltaSencillo ? (c.urgente ? 'Sí' : 'No') : '',
-      sinH.join(', '), sinI.join(', '), alertas.join(' · '), retiros.length, suma(retiros), ingresos.length, suma(ingresos), fotoIzipay
-    ]);
+      c.faltaSencillo ? 'Sí' : 'No', c.faltaSencillo ? texto_(c.sencilloQue, 200) : '', c.faltaSencillo ? (c.urgente ? 'Sí' : 'No') : ''
+    ] : ['', '', '', '', '', '', '', '', '', ''], [
+      sinH.join(', '), sinI.join(', '), alertas.join(' · ')
+    ], conCaja ? [retiros.length, suma(retiros), ingresos.length, suma(ingresos), fotoIzipay] : ['', '', '', '', ''],
+    [TIPO_CIERRE[p.tipo] || 'Completo']));
     var hh = ss.getSheetByName(HOJA.HELADOS);
     if (!hh.getRange(1, 7).getValue()) hh.getRange(1, 7).setValue('¿Sabor nuevo?').setFontWeight('bold').setBackground('#2F4E7A').setFontColor('#FFFFFF');
     agregar_(hh, helados.map(function (r) { return r.slice(0, 5).concat(r[4] === 0 ? 'Sí' : 'No', r[5]); }));
@@ -232,6 +251,8 @@ function guardarFoto_(dataUrl, nombre) {
     return 'Error al guardar la foto';
   }
 }
+
+function esLink_(v) { return /^https:/.test(v); }
 
 function carpetaFacturas_() {
   var props = PropertiesService.getScriptProperties();
