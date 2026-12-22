@@ -40,6 +40,23 @@ var INSUMOS = [['Conos', 'cajas'], ['Obleas', 'cajas'], ['Cucharitas', 'cajas'],
   ['Limpia vidrios', ''], ['Limpiador polvo', ''], ['Jabón líquido', ''], ['Alcohol en gel', ''], ['Limpia inodoro', ''],
   ['Esponjas', ''], ['Aromatizador', ''], ['Lejía', '']];
 
+/* Orden de la pizarra de cada tienda. ['nombre en Configuración', 'como dice la pizarra' (solo si es distinto)].
+   Las tiendas que no están aquí usan el orden de Configuración. Un sabor que no esté en la lista sale al final. */
+var ORDEN_PIZARRA = {
+  'Miraflores': [['Choco bitter'], ['Chocolate'], ['Gianduia'], ['Amarena'], ['Canella'], ['Banana F.'], ['Capuccino'],
+    ['Chocoteja'], ['Coco'], ['Lúcuma'], ['Dulce de leche'], ['Stracciatella'], ['Merengado'], ['Milhojas'], ['Pie de limón'],
+    ['Oreo'], ['Nocciola'], ['Pistacchio'], ['Vaniglia'], ['Zabaione'], ['Choco stevia'], ['Jengibre'],
+    ['Fudge con Brownie', 'Brownie'], ['Stracciamenta'], ['Yogurt frutti'], ['Limonada A.'], ['Granadilla C.N.'], ['Fresa'],
+    ['Maracumango'], ['Limón'], ['Limón con HB'], ['Stevia frutti'], ['Stevia piña'], ['Panettone']],
+  'San Isidro': [['Choco bitter', 'Bitter'], ['Chocolate'], ['Gianduia'], ['Choco arancia', 'Ch. Arancia'],
+    ['Choco stevia', 'Ch. Stevia'], ['Amarena'], ['Banana F.'], ['Canella', 'Canela'], ['Capuccino', 'Cappuccino'], ['Chocoteja'],
+    ['Coco'], ['Dulce de leche'], ['Lúcuma'], ['Merengado', 'M. Chirimoya'], ['Nocciola'], ['Oreo'], ['Pasas al ron'],
+    ['Pie de limón'], ['Pistacchio'], ['Stracciatella'], ['Stracciamenta'], ['Vaniglia'], ['Yogurt frutti'], ['Zabaione'],
+    ['Maracumango'], ['Limonada A.', 'Anacapri'], ['Fresa'], ['Granadilla C.N.', 'Granadilla'], ['Milhojas'], ['Limón'],
+    ['Stevia frutti'], ['P. perrunas'], ['Stevia piña', 'Piña Stevia'], ['Limón con HB', 'Limón H.B.'], ['Arancia'],
+    ['Chocolúcuma'], ['Gummy'], ['Panettone'], ['Jengibre', 'Ginger'], ['Turrón'], ['Fudge con Brownie', 'Fudge B.']]
+};
+
 /* ---------- Página web ---------- */
 
 function doGet(e) {
@@ -99,7 +116,25 @@ function obtenerConfig() {
       if (tipo === 'insumo') porTienda[t].insumos.push([nombre, unidad]);
     });
   }
+  tiendas.forEach(function (t) { ordenarComoPizarra_(t, porTienda[t]); });
   return { tiendas: tiendas, porTienda: porTienda };
+}
+
+/* Ordena los sabores como la pizarra de la tienda y agrega los nombres con que salen ahí. */
+function ordenarComoPizarra_(tienda, datos) {
+  datos.etiquetas = {};
+  var orden = ORDEN_PIZARRA[tienda];
+  if (!orden) return;
+  var puesto = {};
+  orden.forEach(function (x, i) {
+    puesto[x[0].toLowerCase()] = i;
+    if (x[1]) datos.etiquetas[x[0]] = x[1];
+  });
+  function lugar(s) { var p = puesto[s.toLowerCase()]; return p === undefined ? orden.length : p; }
+  datos.sabores = datos.sabores
+    .map(function (s, i) { return { s: s, i: i }; })
+    .sort(function (a, b) { return lugar(a.s) - lugar(b.s) || a.i - b.i; })
+    .map(function (x) { return x.s; });
 }
 
 /* ---------- Guardar un cierre ---------- */
