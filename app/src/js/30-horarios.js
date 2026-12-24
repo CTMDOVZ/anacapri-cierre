@@ -196,14 +196,7 @@ function dibujarDisponibilidad(cuerpo, d){
   }
   d.dias.forEach(function(x){ lista.appendChild(pintarDia(x)); });
 
-  var descanso = d.enviado ? d.enviado.descanso : "";
   var extra = el("div",{class:"tarjeta"});
-  extra.appendChild(el("div",{class:"pregunta",text:"¿Qué día prefieres descansar?"}));
-  extra.appendChild(el("p",{class:"ayuda",text:"Todos tienen un día de descanso. Viernes, sábado y domingo no se descansa."}));
-  var segDesc = el("div");
-  function pintarDesc(){ segDesc.innerHTML=""; segDesc.appendChild(segmentos(descanso,[["lunes","Lun"],["martes","Mar"],["miércoles","Mié"],["jueves","Jue"],["","Me da igual"]],function(v){ descanso=v; pintarDesc(); })); }
-  pintarDesc();
-  extra.appendChild(segDesc);
   extra.appendChild(el("div",{class:"pregunta",html:'Comentario <span class="opcional">(opcional)</span>'}));
   var comentario = el("textarea",{class:"campo",placeholder:"Ej.: los jueves tengo clases hasta las 2 p. m."});
   comentario.value = d.enviado ? d.enviado.comentario : "";
@@ -231,7 +224,7 @@ function dibujarDisponibilidad(cuerpo, d){
       }
     }
     boton.disabled = true; boton.textContent = "Enviando…";
-    api("disponibilidad.guardar",{bloques:bloques, descanso:descanso, comentario:comentario.value}).then(function(nd){
+    api("disponibilidad.guardar",{bloques:bloques, comentario:comentario.value}).then(function(nd){
       aviso("Disponibilidad enviada ✓","ok"); dibujarDisponibilidad(cuerpo, nd); window.scrollTo(0,0);
     }, function(e){ boton.disabled=false; boton.textContent=d.enviado?"Volver a enviar":"Enviar disponibilidad"; error.textContent=e.message; });
   });
@@ -247,7 +240,6 @@ function resumenDisponibilidad(d, dias){
     box.appendChild(el("div",{},[el("span",{text:fCorta(x.fecha)}), el("span",{class:st.modo==="nada"?"alerta":"",text:txt})]));
   });
   if(d.enviado){
-    box.appendChild(el("div",{},[el("span",{text:"Descanso preferido"}), el("span",{text:d.enviado.descanso||"Me da igual"})]));
     if(d.enviado.comentario) box.appendChild(el("div",{},[el("span",{text:"Comentario"}), el("span",{text:d.enviado.comentario})]));
   }
   return box;

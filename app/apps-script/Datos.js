@@ -31,7 +31,7 @@ var ESQUEMA = {
   'Ajustes': { cab: ['Ajuste', 'Valor', 'Qué significa'], texto: [1, 2, 3] },
   'Disponibilidad': { cab: ['Semana', 'Usuario', 'Nombre', 'Tienda', 'Fecha', 'Día', 'Todo el día', 'Desde', 'Hasta', 'Enviado'],
     texto: [1, 2, 3, 4, 5, 6, 8, 9, 10], nota: 'Una fila por cada bloque en que la persona NO puede trabajar.' },
-  'Disponibilidad envíos': { cab: ['Semana', 'Usuario', 'Nombre', 'Tienda', 'Contrato', 'Horas semana', 'Descanso preferido', 'Comentario', 'Horas libres (aprox.)', 'Enviado'],
+  'Disponibilidad envíos': { cab: ['Semana', 'Usuario', 'Nombre', 'Tienda', 'Contrato', 'Horas semana', 'Comentario', 'Horas libres (aprox.)', 'Enviado'],
     texto: [1, 2, 3, 4, 5, 7, 8, 10] },
   'Semanas': { cab: ['Semana', 'Estado', 'Publicado el', 'Nota'], texto: [1, 2, 3, 4],
     nota: 'Estado: Borrador o Publicado. La gente solo ve los turnos de las semanas publicadas.' },
