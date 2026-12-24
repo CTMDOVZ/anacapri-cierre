@@ -23,7 +23,7 @@ function equipoHorario_(u, d) {
   var v = tiendaVista_(u, d.tienda), tienda = v.tienda;
   var hoy = hoy_(), actual = lunesDe_(hoy), siguiente = sumarDias_(actual, 7);
   var semana = d.semana === siguiente ? siguiente : actual, hasta = sumarDias_(semana, 6);
-  var pub = semanasPublicadas_();
+  var pub = semanasPublicadas_(tienda);
   var todos = turnosDe_({ desde: semana, hasta: hasta });
   var turnos = todos.filter(function (t) { return t.tienda === tienda; });
   var conTurno = {};
@@ -138,6 +138,26 @@ function equipoGuardar_(u, d) {
   var out = equipoHorario_(u, { tienda: tienda, semana: semana });
   out.resultado = res;
   return out;
+}
+
+/* Publica la semana SOLO para esa tienda: desde ese momento su equipo ve los turnos. */
+function equipoPublicar_(u, d) {
+  soloJefe_(u);
+  var tienda = String(d.tienda || ''), semana = String(d.semana || '');
+  if (!puedeEditarTienda_(u, tienda)) throw err_('Solo puedes publicar el horario de tu tienda.');
+  var actual = lunesDe_(hoy_());
+  if (semana !== actual && semana !== sumarDias_(actual, 7)) throw err_('Solo puedes publicar esta semana o la próxima.');
+  conLock_(function () {
+    if (semanaPublicada_(semana, tienda)) return;
+    var turnos = turnosDe_({ tienda: tienda, desde: semana, hasta: sumarDias_(semana, 6) });
+    if (!turnos.length) throw err_('Agrega al menos un turno antes de publicar.');
+    if (versionTurnos_(turnos) !== String(d.version || '')) throw err_('El horario cambió mientras lo veías. Carga el actual, revísalo y publícalo.');
+    var datos = { 'Semana': semana, 'Estado': 'Publicado', 'Publicado el': ahora_().slice(0, 16), 'Tienda': tienda, 'Publicado por': u.nombre };
+    var fila = leer_(HOJA.SEMANAS).filter(function (r) { return String(r['Semana']) === semana && r['Tienda'] === tienda; })[0];
+    if (fila) actualizar_(HOJA.SEMANAS, fila._fila, datos); else agregar_(HOJA.SEMANAS, [datos]);
+    SpreadsheetApp.flush();
+  });
+  return equipoHorario_(u, { tienda: tienda, semana: semana });
 }
 
 /* Quién abrió y quién cerró, día por día (últimos 14 días). */

@@ -49,7 +49,7 @@ function solicitudesCrear_(u, d) {
   return conLock_(function () {
     var t = turnoPorId_(d.idTurno);
     if (!t || t.usuario !== u.usuario) throw err_('Ese turno ya no es tuyo. Actualiza la página.');
-    if (!semanaPublicada_(lunesDe_(t.fecha))) throw err_('Ese horario todavía no está publicado.');
+    if (!semanaPublicada_(lunesDe_(t.fecha), t.tienda)) throw err_('Ese horario todavía no está publicado.');
     if (t.fecha < hoy_()) throw err_('Ese turno ya pasó.');
     var abiertas = leer_(HOJA.SOLICITUDES).map(solicitudDeFila_).filter(function (s) {
       return s.idTurno === t.id && s.usuario === u.usuario && (s.estado === 'Pendiente' || s.estado === 'Registrada');

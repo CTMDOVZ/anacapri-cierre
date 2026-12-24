@@ -94,7 +94,12 @@ function dibujarEquipo(cuerpo){
     barra.appendChild(sel);
   }
   cuerpo.appendChild(barra);
-  if(!d.publicado) cuerpo.appendChild(el("div",{class:"eq-nota",text:"Esta semana aún no está publicada: el equipo todavía no ve estos turnos."}));
+  if(d.publicado) cuerpo.appendChild(el("div",{class:"eq-nota publicado",text:"✓ Publicado. El equipo ve cada cambio apenas lo guardas."}));
+  else {
+    var falta = !Equipo.turnos.length ? "Agrega los turnos para poder publicarla." : cambios.length ? "Guarda tus cambios para poder publicarla." : "";
+    cuerpo.appendChild(el("div",{class:"eq-nota"},[el("span",{text:"Esta semana aún no está publicada: el equipo todavía no la ve."+(d.editable && falta?" "+falta:"")}),
+      d.editable && !falta ? el("button",{type:"button",class:"btn sig",text:"Publicar horario",onclick:function(){ publicarEquipo(cuerpo); }}) : null]));
+  }
   cuerpo.appendChild(el("p",{class:"ayuda eq-ayuda",text:d.editable
     ? "Mantén presionado un turno y arrástralo a otro día o a otra persona. Si lo sueltas encima de otro turno, se intercambian. Toca un turno para cambiar las horas, o un espacio vacío para agregar uno."
     : "Solo puedes ver el horario de esta tienda."}));
@@ -170,6 +175,26 @@ function guardarEquipo(cuerpo, guardar, deshacer){
     modal("No se guardó",[el("p",{text:e.message})], viejo
       ? [{texto:"Seguir aquí"},{texto:"Cargar el actual",clase:"sig",accion:function(){ cargarEquipo(cuerpo); }}] : [{texto:"Entendido",clase:"sig"}]);
   });
+}
+
+function publicarEquipo(cuerpo){
+  var d = Equipo.d;
+  var sin = d.equipo.filter(function(p){ return p.horas && !Equipo.turnos.some(function(t){ return t.usuario===p.usuario; }); }).map(function(p){ return p.nombre; });
+  modal("¿Publicar el horario?",[
+    el("p",{text:"El equipo de "+d.tienda+" podrá ver sus turnos de la semana del "+fCorta(d.semana)+". Después puedes seguir modificándolo."}),
+    sin.length ? el("p",{class:"eq-nota",text:"Sin turnos esa semana: "+sin.join(", ")+"."}) : null
+  ].filter(Boolean),[{texto:"Todavía no",clase:"atras"},{texto:"Publicar",clase:"sig",accion:function(){
+    cuerpo.classList.add("eq-ocupado"); aviso("Publicando…");
+    api("equipo.publicar",{tienda:d.tienda, semana:d.semana, version:d.version}).then(function(n){
+      cuerpo.classList.remove("eq-ocupado"); recibirEquipo(n);
+      if(rutaActual==="equipo") dibujarEquipo(cuerpo);
+      aviso("Horario publicado. El equipo ya lo ve.","ok");
+    }, function(e){
+      cuerpo.classList.remove("eq-ocupado");
+      modal("No se publicó",[el("p",{text:e.message})], /Carga el actual/.test(e.message)
+        ? [{texto:"Cargar el actual",clase:"sig",accion:function(){ cargarEquipo(cuerpo); }}] : [{texto:"Entendido",clase:"sig"}]);
+    });
+  }}]);
 }
 
 /* Ventana para poner las horas de un turno (nuevo si no tiene k). */

@@ -119,13 +119,17 @@ function disponibilidadGuardar_(u, d) {
 
 /* ---------- Turnos publicados ---------- */
 
-function semanasPublicadas_() {
+/* Semanas publicadas de una tienda: {lunes: true}. Una fila sin tienda publica la semana para todas. */
+function semanasPublicadas_(tienda, filas) {
   var set = {};
-  leer_(HOJA.SEMANAS).forEach(function (r) { if (/publicad/i.test(String(r['Estado']))) set[String(r['Semana'])] = true; });
+  (filas || leer_(HOJA.SEMANAS)).forEach(function (r) {
+    var t = String(r['Tienda'] || '');
+    if (/publicad/i.test(String(r['Estado'])) && (!t || t === tienda)) set[String(r['Semana'])] = true;
+  });
   return set;
 }
 
-function semanaPublicada_(lunes) { return !!semanasPublicadas_()[lunes]; }
+function semanaPublicada_(lunes, tienda) { return !!semanasPublicadas_(tienda)[lunes]; }
 
 function turnoDeFila_(r) {
   var entrada = String(r['Entrada'] || ''), salida = String(r['Salida'] || '');
@@ -140,9 +144,9 @@ function turnoDeFila_(r) {
 
 /* filtro: {usuario, tienda, desde, hasta, soloPublicados} */
 function turnosDe_(filtro) {
-  var pub = filtro.soloPublicados ? semanasPublicadas_() : null;
+  var filas = filtro.soloPublicados ? leer_(HOJA.SEMANAS) : null, pub = {};
   return leer_(HOJA.TURNOS).filter(function (r) { return r['Fecha'] && r['Usuario']; }).map(turnoDeFila_).filter(function (t) {
-    if (pub && !pub[lunesDe_(t.fecha)]) return false;
+    if (filas && !(pub[t.tienda] = pub[t.tienda] || semanasPublicadas_(t.tienda, filas))[lunesDe_(t.fecha)]) return false;
     if (filtro.usuario && t.usuario !== filtro.usuario) return false;
     if (filtro.tienda && t.tienda !== filtro.tienda) return false;
     if (filtro.desde && t.fecha < filtro.desde) return false;
@@ -155,12 +159,12 @@ function limpiarTurno_(t) { var c = {}; for (var k in t) if (k !== '_fila') c[k]
 
 function horarioObtener_(u, d) {
   var hoy = hoy_(), actual = lunesDe_(hoy), siguiente = sumarDias_(actual, 7);
-  var pub = semanasPublicadas_();
+  var tienda = (esGerente_(u) && d.tienda) ? String(d.tienda) : u.tienda;
+  var pub = semanasPublicadas_(tienda);
   var semanas = [{ lunes: actual, publicado: !!pub[actual], etiqueta: 'Esta semana' },
                  { lunes: siguiente, publicado: !!pub[siguiente], etiqueta: 'Próxima semana' }];
   var semana = (d.semana === siguiente || d.semana === actual) ? d.semana
     : ((pub[siguiente] && (!pub[actual] || diaSemana_(hoy) === 6)) ? siguiente : actual);  /* sin elegir: la que sirve más */
-  var tienda = (esGerente_(u) && d.tienda) ? String(d.tienda) : u.tienda;
   var base = { hoy: hoy, semana: semana, semanas: semanas, tienda: tienda, miUsuario: u.usuario,
     tiendas: esGerente_(u) ? tiendas_().map(function (t) { return t.nombre; }) : [u.tienda],
     dias: [0, 1, 2, 3, 4, 5, 6].map(function (i) { return { fecha: sumarDias_(semana, i), nombre: DIAS[i] }; }),
@@ -168,7 +172,7 @@ function horarioObtener_(u, d) {
   if (!pub[semana]) { base.publicado = false; base.turnos = []; return base; }
   var hasta = sumarDias_(semana, 6);
   var turnos = turnosDe_({ tienda: tienda, desde: semana, hasta: hasta });
-  turnosDe_({ usuario: u.usuario, desde: semana, hasta: hasta }).forEach(function (t) {
+  turnosDe_({ usuario: u.usuario, desde: semana, hasta: hasta, soloPublicados: true }).forEach(function (t) {
     if (!turnos.some(function (x) { return x.id === t.id; })) turnos.push(t);
   });
   var abiertas = {};

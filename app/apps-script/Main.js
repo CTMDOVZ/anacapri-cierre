@@ -32,6 +32,7 @@ var RUTAS = {
   'horario.obtener': horarioObtener_,
   'equipo.horario': equipoHorario_,
   'equipo.guardar': equipoGuardar_,
+  'equipo.publicar': equipoPublicar_,
   'equipo.registro': equipoRegistro_,
   'solicitudes.listar': solicitudesListar_,
   'solicitudes.crear': solicitudesCrear_,
@@ -99,7 +100,7 @@ function inicio_(u) {
     hoy: hoy,
     turnosHoy: deHoy,
     proximo: proximo,
-    publicadoEstaSemana: semanaPublicada_(lunes),
+    publicadoEstaSemana: semanaPublicada_(lunes, u.tienda),
     disponibilidad: { abierta: v.abierta, semana: v.semana, hasta: v.hasta, enviada: !!envio },
     porResponder: porResponder
   };

@@ -240,3 +240,7 @@ body[data-vista="equipo"] .cabeza-vista{padding-bottom:12px}
 /* Avisos centrados; en el horario del equipo salen arriba para no tapar "Guardar" */
 .toast{left:0;right:0;margin:0 auto;width:fit-content;transform:none}
 body[data-vista="equipo"] .toast{top:74px;bottom:auto}
+.eq-nota .btn{display:block;width:100%;margin-top:10px;padding:13px 18px;font-size:17px}
+.eq-nota.publicado{background:#E3F4EA;color:#255C47}
+.eq-ocupado .eq-nota .btn,.eq-ocupado .fila-chips{pointer-events:none;opacity:.6}
+@media (min-width:760px){.eq-nota:has(.btn){display:flex;align-items:center;justify-content:space-between;gap:16px}.eq-nota .btn{width:auto;margin:0;flex:none}}

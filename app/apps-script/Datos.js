@@ -33,8 +33,8 @@ var ESQUEMA = {
     texto: [1, 2, 3, 4, 5, 6, 8, 9, 10], nota: 'Una fila por cada bloque en que la persona NO puede trabajar.' },
   'Disponibilidad envíos': { cab: ['Semana', 'Usuario', 'Nombre', 'Tienda', 'Contrato', 'Horas semana', 'Comentario', 'Horas libres (aprox.)', 'Enviado'],
     texto: [1, 2, 3, 4, 5, 7, 8, 10] },
-  'Semanas': { cab: ['Semana', 'Estado', 'Publicado el', 'Nota'], texto: [1, 2, 3, 4],
-    nota: 'Estado: Borrador o Publicado. La gente solo ve los turnos de las semanas publicadas.' },
+  'Semanas': { cab: ['Semana', 'Estado', 'Publicado el', 'Nota', 'Tienda', 'Publicado por'], texto: [1, 2, 3, 4, 5, 6],
+    nota: 'Estado: Borrador o Publicado. La gente solo ve los turnos de las semanas publicadas. Tienda vacía = todas las tiendas.' },
   'Turnos': { cab: ['ID', 'Semana', 'Fecha', 'Día', 'Tienda', 'Usuario', 'Nombre', 'Entrada', 'Salida', 'Horas', 'Nota'],
     texto: [1, 2, 3, 4, 5, 6, 7, 8, 9, 11] },
   'Solicitudes': { cab: ['ID', 'Creada', 'Tipo', 'Estado', 'Usuario', 'Nombre', 'Tienda', 'Fecha', 'Turno', 'ID turno', 'Desde', 'Hasta',
@@ -59,7 +59,7 @@ var ESQUEMA = {
     texto: [1, 2, 8] }
 };
 
-var ESQUEMA_V = '4';
+var ESQUEMA_V = '5';
 
 var INICIAL = {
   'Tiendas': [
@@ -107,6 +107,7 @@ function asegurarHojas_(forzar) {
   try {
     var ss = libro_();
     ss.setSpreadsheetTimeZone(TZ);
+    var usuariosNueva = !ss.getSheetByName(HOJA.USUARIOS);
     Object.keys(ESQUEMA).forEach(function (nombre) {
       var e = ESQUEMA[nombre];
       var h = ss.getSheetByName(nombre);
@@ -122,7 +123,7 @@ function asegurarHojas_(forzar) {
       if (nueva && e.nota) h.getRange(1, 1).setNote(e.nota);
     });
     var u = ss.getSheetByName(HOJA.USUARIOS);
-    u.getRange(2, 7, u.getMaxRows() - 1, 2).insertCheckboxes();
+    if (usuariosNueva) u.getRange(2, 7, u.getMaxRows() - 1, 2).insertCheckboxes();  /* solo al crearla: no tocar a los usuarios que ya existen */
     var basura = ss.getSheetByName('Hoja 1') || ss.getSheetByName('Sheet1');
     if (basura && ss.getSheets().length > 1 && basura.getLastRow() === 0) ss.deleteSheet(basura);
     props.setProperty('ESQUEMA_V', ESQUEMA_V);
