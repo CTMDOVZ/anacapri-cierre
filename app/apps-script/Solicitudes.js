@@ -69,11 +69,11 @@ function solicitudesCrear_(u, d) {
         tc = turnoPorId_(d.idTurnoCompanero);
         if (!tc || tc.usuario !== c.usuario || tc.fecha < hoy_()) throw err_('Ese turno de tu compañero ya no está disponible.');
       }
-      /* Que el cambio se pueda aplicar: nadie queda con dos turnos el mismo día. */
-      var choqueC = turnosDe_({ usuario: c.usuario, desde: t.fecha, hasta: t.fecha }).filter(function (x) { return (!tc || x.id !== tc.id) && seCruzan_(x, t); });
-      if (choqueC.length) throw err_(c.nombre + ' ya tiene un turno que se cruza con ese horario (' + choqueC[0].entrada + '–' + choqueC[0].salida + '). Intercambia ese turno suyo o elige a otra persona.');
+      /* Solo se cambia si los horarios no chocan: ni para cubrir ni para intercambiar turnos que se cruzan entre sí. */
+      var choqueC = turnosDe_({ usuario: c.usuario, desde: t.fecha, hasta: t.fecha }).filter(function (x) { return seCruzan_(x, t); });
+      if (choqueC.length) throw err_('No puedes cambiar ese turno con ' + c.nombre + ': su horario (' + choqueC[0].entrada + '–' + choqueC[0].salida + ') choca con el tuyo (' + t.entrada + '–' + t.salida + ').');
       if (tc) {
-        var choqueU = turnosDe_({ usuario: u.usuario, desde: tc.fecha, hasta: tc.fecha }).filter(function (x) { return x.id !== t.id && seCruzan_(x, tc); });
+        var choqueU = turnosDe_({ usuario: u.usuario, desde: tc.fecha, hasta: tc.fecha }).filter(function (x) { return seCruzan_(x, tc); });
         if (choqueU.length) throw err_('Ese turno se cruza con otro tuyo del ' + DIAS[diaSemana_(tc.fecha)] + '. Elige otro turno de ' + c.nombre.split(' ')[0] + '.');
       }
       fila['Estado'] = 'Pendiente';
@@ -122,10 +122,10 @@ function solicitudesResponder_(u, d) {
       if (!tb || tb.usuario !== u.usuario) throw err_('Tu turno ofrecido ya cambió. No se puede aplicar.');
     }
     var choqueB = turnosDe_({ usuario: u.usuario, desde: ta.fecha, hasta: ta.fecha })
-      .filter(function (x) { return (!tb || x.id !== tb.id) && seCruzan_(x, ta); });
-    if (choqueB.length) throw err_('Ese turno se cruza con otro tuyo (' + choqueB[0].entrada + '–' + choqueB[0].salida + '). No se puede aplicar.');
+      .filter(function (x) { return seCruzan_(x, ta); });
+    if (choqueB.length) throw err_('Ese turno choca con uno tuyo (' + choqueB[0].entrada + '–' + choqueB[0].salida + '). No se puede aplicar.');
     if (tb) {
-      var choqueA = turnosDe_({ usuario: s.usuario, desde: tb.fecha, hasta: tb.fecha }).filter(function (x) { return x.id !== ta.id && seCruzan_(x, tb); });
+      var choqueA = turnosDe_({ usuario: s.usuario, desde: tb.fecha, hasta: tb.fecha }).filter(function (x) { return seCruzan_(x, tb); });
       if (choqueA.length) throw err_(s.nombre + ' ya tiene un turno que se cruza con el tuyo. No se puede intercambiar.');
     }
     var cambio = 'Cambio aceptado ' + ahora_().slice(0, 16);

@@ -1099,9 +1099,15 @@ function nuevaSolicitud(cuerpo, d, idTurno){
       var contrato = (Sesion.perfil && Sesion.perfil.contrato) || "";
       t.appendChild(el("p",{class:"ayuda",text:"Solo puedes cambiar con compañeros que también son "+(contrato||"de tu mismo contrato")+"."}));
       if(!d.equipo.length) t.appendChild(el("p",{class:"ayuda alerta",text:"No hay otros compañeros "+contrato+" en tu tienda."}));
+      function cruza(a,b){ return a.fecha===b.fecha && minutos(a.entrada)<minutos(b.salida) && minutos(b.entrada)<minutos(a.salida); }
+      function suChoque(usuario){ return d.turnosEquipo.filter(function(x){ return x.usuario===usuario && cruza(x, turno); })[0]; }   /* turno suyo que choca con el que entrego */
+      if(f.companero && suChoque(f.companero)){ f.companero=""; f.idTurnoCompanero=""; }
+      if(d.equipo.length) t.appendChild(el("p",{class:"ayuda",text:"Su horario de ese día no puede chocar con tu turno ("+turno.entrada+" – "+turno.salida+")."}));
+      if(d.equipo.length && d.equipo.every(function(c){ return suChoque(c.usuario); })) t.appendChild(el("p",{class:"ayuda alerta",text:"Ese día los horarios de todos tus compañeros chocan con tu turno."}));
       var sel = el("select",{class:"campo"});
       sel.appendChild(el("option",{value:"",text:"Elige a tu compañero"}));
-      d.equipo.forEach(function(c){ var o=el("option",{value:c.usuario,text:c.nombre}); if(c.usuario===f.companero) o.selected=true; sel.appendChild(o); });
+      d.equipo.forEach(function(c){ var ch=suChoque(c.usuario), o=el("option",{value:c.usuario,text:c.nombre+(ch?" (choca: "+ch.entrada+" – "+ch.salida+")":"")});
+        if(ch) o.disabled=true; if(c.usuario===f.companero) o.selected=true; sel.appendChild(o); });
       sel.addEventListener("change",function(){ f.companero=sel.value; f.idTurnoCompanero=""; re(); });
       t.appendChild(sel);
       if(f.companero){
@@ -1109,15 +1115,10 @@ function nuevaSolicitud(cuerpo, d, idTurno){
         t.appendChild(el("div",{class:"mini",text:"¿A cambio tomas un turno suyo?"}));
         var sel2 = el("select",{class:"campo"});
         sel2.appendChild(el("option",{value:"",text:"No, solo me cubre"}));
-        function cruza(a,b){ return a.fecha===b.fecha && minutos(a.entrada)<minutos(b.salida) && minutos(b.entrada)<minutos(a.salida); }
-        var misOtros = d.misTurnos.filter(function(m){ return m.id!==turno.id; });
-        var chocanConMio = deEl.filter(function(x){ return cruza(x, turno); });   /* turnos suyos que se cruzan con el que entrego */
-        if(chocanConMio.length){ sel2.options[0].textContent = "Ese horario ya trabaja: elige su turno que se cruza"; sel2.options[0].disabled = true; }
         deEl.forEach(function(x){
-          var meCruza = misOtros.some(function(m){ return cruza(m, x); });
-          var bloquea = chocanConMio.some(function(c){ return c.id!==x.id; });
-          var o=el("option",{value:x.id,text:fCorta(x.fecha)+" · "+x.entrada+" – "+x.salida+(meCruza?" (se cruza con otro turno tuyo)":bloquea?" (no se puede)":"")});
-          if(meCruza||bloquea) o.disabled=true; if(x.id===f.idTurnoCompanero) o.selected=true; sel2.appendChild(o); });
+          var meCruza = d.misTurnos.some(function(m){ return cruza(m, x); });
+          var o=el("option",{value:x.id,text:fCorta(x.fecha)+" · "+x.entrada+" – "+x.salida+(meCruza?" (choca con un turno tuyo)":"")});
+          if(meCruza) o.disabled=true; if(x.id===f.idTurnoCompanero) o.selected=true; sel2.appendChild(o); });
         /* Lo que se ve elegido es lo que se envía (evita enviar "solo me cubre" sin querer). */
         if(sel2.selectedOptions[0] && sel2.selectedOptions[0].disabled){ var libre = Array.prototype.filter.call(sel2.options, function(o){ return !o.disabled; })[0]; if(libre) libre.selected = true; }
         f.idTurnoCompanero = sel2.value;
