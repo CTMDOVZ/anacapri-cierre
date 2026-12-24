@@ -94,13 +94,14 @@ function dibujarEquipo(cuerpo){
     barra.appendChild(sel);
   }
   cuerpo.appendChild(barra);
-  if(d.publicado) cuerpo.appendChild(el("div",{class:"eq-nota publicado",text:"✓ Publicado. El equipo ve cada cambio apenas lo guardas."}));
+  if(d.pasada) cuerpo.appendChild(el("div",{class:"eq-nota",text:"Esta semana ya pasó: solo se puede ver."}));
+  else if(d.publicado) cuerpo.appendChild(el("div",{class:"eq-nota publicado",text:"✓ Publicado. El equipo ve cada cambio apenas lo guardas."}));
   else {
     var falta = !Equipo.turnos.length ? "Agrega los turnos para poder publicarla." : cambios.length ? "Guarda tus cambios para poder publicarla." : "";
     cuerpo.appendChild(el("div",{class:"eq-nota"},[el("span",{text:"Esta semana aún no está publicada: el equipo todavía no la ve."+(d.editable && falta?" "+falta:"")}),
       d.editable && !falta ? el("button",{type:"button",class:"btn sig",text:"Publicar horario",onclick:function(){ publicarEquipo(cuerpo); }}) : null]));
   }
-  cuerpo.appendChild(el("p",{class:"ayuda eq-ayuda",text:d.editable
+  if(!d.pasada) cuerpo.appendChild(el("p",{class:"ayuda eq-ayuda",text:d.editable
     ? "Mantén presionado un turno y arrástralo a otro día o a otra persona. Si lo sueltas encima de otro turno, se intercambian. Toca un turno para cambiar las horas, o un espacio vacío para agregar uno."
     : "Solo puedes ver el horario de esta tienda."}));
 
@@ -123,7 +124,7 @@ function dibujarEquipo(cuerpo){
     d.dias.forEach(function(f){
       var pasado = f<d.hoy, edita = d.editable && !pasado;
       var nunca = d.noPuede.some(function(b){ return b.usuario===p.usuario && b.fecha===f && b.todoElDia; });
-      var celda = el("div",{class:"eq-celda"+(pasado?" pasado":"")+(f===d.hoy?" hoy":"")+(nunca?" nopuede":""),"data-u":p.usuario,"data-f":f,"data-edita":edita?"1":null});
+      var celda = el("div",{class:"eq-celda"+(pasado && !d.pasada?" pasado":"")+(f===d.hoy?" hoy":"")+(nunca?" nopuede":""),"data-u":p.usuario,"data-f":f,"data-edita":edita?"1":null});
       suyos.filter(function(t){ return t.fecha===f; }).sort(function(a,b){ return a.entrada.localeCompare(b.entrada); }).forEach(function(t){
         var np = noPuedeEquipo(t);
         celda.appendChild(el(edita?"button":"div",{class:"eq-turno"+(cambios.indexOf(t.k)>=0?" nuevo":"")+(np?" ojo":""),"data-k":t.k,type:edita?"button":null,

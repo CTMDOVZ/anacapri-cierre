@@ -21,8 +21,8 @@ function versionTurnos_(turnos) {
 function equipoHorario_(u, d) {
   soloJefe_(u);
   var v = tiendaVista_(u, d.tienda), tienda = v.tienda;
-  var hoy = hoy_(), actual = lunesDe_(hoy), siguiente = sumarDias_(actual, 7);
-  var semana = d.semana === siguiente ? siguiente : actual, hasta = sumarDias_(semana, 6);
+  var hoy = hoy_(), actual = lunesDe_(hoy), siguiente = sumarDias_(actual, 7), pasada = sumarDias_(actual, -7);
+  var semana = (d.semana === siguiente || d.semana === pasada) ? d.semana : actual, hasta = sumarDias_(semana, 6);
   var pub = semanasPublicadas_(tienda);
   var todos = turnosDe_({ desde: semana, hasta: hasta });
   var turnos = todos.filter(function (t) { return t.tienda === tienda; });
@@ -44,8 +44,8 @@ function equipoHorario_(u, d) {
     if (s.idTurno) abiertas[s.idTurno] = texto;
   });
   return {
-    hoy: hoy, semana: semana, tienda: tienda, tiendas: v.tiendas, editable: puedeEditarTienda_(u, tienda), publicado: !!pub[semana],
-    semanas: [{ lunes: actual, etiqueta: 'Esta semana', publicado: !!pub[actual] }, { lunes: siguiente, etiqueta: 'Próxima semana', publicado: !!pub[siguiente] }],
+    hoy: hoy, semana: semana, tienda: tienda, tiendas: v.tiendas, editable: semana !== pasada && puedeEditarTienda_(u, tienda), pasada: semana === pasada, publicado: !!pub[semana],
+    semanas: [{ lunes: pasada, etiqueta: 'Semana pasada', publicado: !!pub[pasada] }, { lunes: actual, etiqueta: 'Esta semana', publicado: !!pub[actual] }, { lunes: siguiente, etiqueta: 'Próxima semana', publicado: !!pub[siguiente] }],
     dias: [0, 1, 2, 3, 4, 5, 6].map(function (i) { return sumarDias_(semana, i); }),
     atencion: horarioTienda_(tienda),
     equipo: equipo,
