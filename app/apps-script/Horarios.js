@@ -1,8 +1,14 @@
 /* ---------- Disponibilidad y horarios ---------- */
 
+/* Para probar cualquier día: las cuentas "prueba.…" escritas en el ajuste ven la disponibilidad como si fuera lunes. */
+function simulaLunes_(u) {
+  if (!u || String(u.usuario).indexOf('prueba.') !== 0) return false;
+  return ajuste_('Simular lunes para', '').toLowerCase().split(',').map(function (x) { return x.trim(); }).indexOf(u.usuario) >= 0;
+}
+
 /* La disponibilidad se envía los días configurados (lunes y martes) para la semana siguiente. */
-function ventanaDisponibilidad_() {
-  var hoy = hoy_();
+function ventanaDisponibilidad_(u) {
+  var hoy = simulaLunes_(u) ? lunesDe_(hoy_()) : hoy_();
   var permitidos = ajuste_('Días de disponibilidad', 'lunes,martes').toLowerCase().split(',')
     .map(function (x) { return x.trim().replace('miercoles', 'miércoles').replace('sabado', 'sábado'); })
     .map(function (x) { return DIAS.indexOf(x); }).filter(function (i) { return i >= 0; }).sort();
@@ -56,7 +62,7 @@ function horasLibres_(semana, bloques, horasTienda) {
 function maxDiasRestriccion_() { return Math.max(1, Number(ajuste_('Máx. días con restricción', '2')) || 2); }
 
 function disponibilidadObtener_(u) {
-  var v = ventanaDisponibilidad_();
+  var v = ventanaDisponibilidad_(u);
   var semana = v.semana;
   var envio = envioDisponibilidad_(semana, u.usuario);
   var bloques = leer_(HOJA.DISPONIBILIDAD).filter(function (r) { return r['Semana'] === semana && r['Usuario'] === u.usuario; })
@@ -76,7 +82,7 @@ function disponibilidadObtener_(u) {
 }
 
 function disponibilidadGuardar_(u, d) {
-  var v = ventanaDisponibilidad_();
+  var v = ventanaDisponibilidad_(u);
   if (!v.abierta) throw err_('La disponibilidad solo se puede enviar ' + v.dias.join(' y ') + '.');
   var semana = v.semana, fechas = [0, 1, 2, 3, 4, 5, 6].map(function (i) { return sumarDias_(semana, i); });
   var bloques = (d.bloques || []).map(function (b) {

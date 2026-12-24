@@ -86,7 +86,7 @@ function inicio_(u) {
   var turnos = turnosDe_({ usuario: u.usuario, desde: hoy, hasta: sumarDias_(lunes, 13), soloPublicados: true }).map(limpiarTurno_);
   var deHoy = turnos.filter(function (t) { return t.fecha === hoy; });
   var proximo = turnos.filter(function (t) { return t.fecha > hoy; })[0] || null;
-  var v = ventanaDisponibilidad_();
+  var v = ventanaDisponibilidad_(u);
   var envio = v.abierta ? envioDisponibilidad_(v.semana, u.usuario) : null;
   var porResponder = leer_(HOJA.SOLICITUDES).filter(function (s) {
     return s['Compañero'] === u.usuario && s['Estado'] === 'Pendiente';

@@ -73,7 +73,8 @@ var INICIAL = {
     ['Máx. días con restricción', '2', 'Cuántos días por semana puede alguien marcar que no puede (todo el día o algunas horas).'],
     ['Horas Full', '48', 'Horas por semana de un contrato Full.'],
     ['Horas Part', '24', 'Horas por semana de un contrato Part.'],
-    ['Días de sesión', '30', 'Cuántos días dura abierta la sesión en un celular.']
+    ['Días de sesión', '30', 'Cuántos días dura abierta la sesión en un celular.'],
+    ['Simular lunes para', '', 'Solo para pruebas: cuentas "prueba.…" que ven la disponibilidad abierta cualquier día.']
   ],
   'Checklist apertura': [
     [1, 'Llegué y marqué mi ingreso', ''],
