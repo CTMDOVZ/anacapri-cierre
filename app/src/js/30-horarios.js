@@ -12,8 +12,17 @@ VISTAS.horarios = {pintar: function(vista, sub){
   vista.appendChild(cuerpo);
   if(tab==="mi") pintarMiHorario(cuerpo);
   if(tab==="disponibilidad") pintarDisponibilidad(cuerpo);
-  if(tab==="solicitudes") pintarSolicitudes(cuerpo);
+  if(tab==="solicitudes"){ avisoEmergencia(); pintarSolicitudes(cuerpo); }
 }};
+
+/* Al entrar a Solicitudes, a los colaboradores se les recuerda que son solo para emergencias. */
+function avisoEmergencia(){
+  if((Sesion.perfil||{}).encargado || document.querySelector(".modal")) return;
+  var cerrar = modal("Solo en casos de emergencia",[
+    el("p",{text:"Envía una solicitud únicamente si tienes una emergencia, porque los horarios ya publicados no se pueden cambiar."})
+  ],[{texto:"Entendido",clase:"sig"}]);
+  window.addEventListener("hashchange", cerrar, {once:true});
+}
 
 /* ===== Mi horario ===== */
 
