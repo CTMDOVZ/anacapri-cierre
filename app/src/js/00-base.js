@@ -9,7 +9,7 @@ var Sesion = {
   token: "", perfil: null,
   cargar: function(){ try{ var s = JSON.parse(localStorage.getItem(CLAVE_SESION)||"null"); if(s && s.token){ this.token=s.token; this.perfil=s.perfil; } }catch(e){} },
   guardar: function(){ try{ localStorage.setItem(CLAVE_SESION, JSON.stringify({token:this.token, perfil:this.perfil})); }catch(e){} },
-  borrar: function(){ this.token=""; this.perfil=null; try{ localStorage.removeItem(CLAVE_SESION); }catch(e){} }
+  borrar: function(){ this.token=""; this.perfil=null; Equipo.d=null; Equipo.tienda=Equipo.semana=Registro.tienda=""; try{ localStorage.removeItem(CLAVE_SESION); }catch(e){} }
 };
 
 /* Llama al servidor. Devuelve una promesa con los datos o un Error (e.red = true si fue falta de internet). */

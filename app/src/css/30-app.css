@@ -180,3 +180,63 @@ select.campo option:disabled{color:#AAA}
 .modal-in .campo{margin-bottom:6px}
 .modal-btns{display:flex;gap:10px;justify-content:flex-end;margin-top:14px}
 .modal-btns .btn{flex:1;min-width:0;padding:14px 12px;font-size:17px}
+
+/* Horario del equipo (jefe de tienda) */
+body[data-vista="equipo"] main,body[data-vista="equipo"] .tb-in{max-width:1100px}
+.eq-ayuda{margin:0 4px 12px;font-size:15px;line-height:1.35}
+.eq-nota{background:#FFF3C4;color:#6B4D00;font-weight:700;font-size:15px;border-radius:12px;padding:10px 14px;margin:0 0 12px}
+.eq-grid{background:var(--papel);border-radius:20px;box-shadow:var(--sombra);padding:0 8px 8px;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.eq-fila{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;padding:8px 0;border-bottom:1.5px dashed var(--crema-2)}
+.eq-fila:last-child{border-bottom:0}
+.eq-persona{grid-column:1/-1;display:flex;align-items:baseline;justify-content:space-between;gap:8px;padding:0 4px;min-width:0}
+.eq-persona b{color:var(--azul-osc);overflow-wrap:anywhere;line-height:1.15}
+.eq-persona small{color:var(--gris);font-size:13px;font-weight:700;white-space:nowrap}
+.eq-persona small.justo{color:var(--verde)}.eq-persona small.pasa{color:var(--rojo)}
+.eq-cab{position:sticky;top:60px;z-index:3;background:var(--papel);border-bottom:2px solid var(--crema-2);border-radius:20px 20px 0 0}
+.eq-cab .eq-persona{display:none}
+.eq-dia{display:flex;flex-direction:column;align-items:center;line-height:1.1;border-radius:10px;padding:4px 0}
+.eq-dia b{text-transform:uppercase;font-size:12px;color:var(--gris)}
+.eq-dia span{font-weight:800;font-size:18px}
+.eq-dia small{font-size:11px;color:var(--gris)}
+.eq-dia.hoy{background:var(--azul-claro)}
+.eq-celda{min-height:52px;border-radius:12px;background:#F7F0DF;display:flex;flex-direction:column;gap:3px;padding:2px;min-width:0}
+.eq-celda.hoy{background:#E7F0FA}
+.eq-celda.pasado{opacity:.55}
+.eq-celda.nopuede{background:repeating-linear-gradient(135deg,#F7DDD6 0 6px,#FBEDE8 6px 12px)}
+.eq-celda.destino{outline:3px solid var(--azul-2);outline-offset:-1px;background:var(--azul-claro)}
+.eq-turno{position:relative;flex:1;min-height:48px;width:100%;border:0;border-radius:10px;background:var(--azul-osc);color:#fff;font:800 13px/1.2 var(--txt);font-variant-numeric:tabular-nums;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;padding:4px 0;min-width:0;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+button.eq-turno{cursor:grab}
+.eq-turno.nuevo{background:var(--verde)}
+.eq-turno.fijo{background:#E3DFD6;color:var(--gris)}
+.eq-turno.fijo small{font-size:10px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.eq-turno i{position:absolute;top:-4px;right:-3px;width:18px;height:18px;border-radius:50%;background:var(--rojo);color:#fff;font:800 12px/18px var(--txt);text-align:center}
+.eq-turno.levantado{opacity:.3}
+.eq-turno.volando{position:fixed;left:0;top:0;z-index:40;pointer-events:none;box-shadow:0 12px 26px rgba(0,0,0,.35);flex:none}
+.eq-mas{flex:1;border:0;background:none;color:#B3A98F;font:700 20px var(--txt);cursor:pointer;border-radius:10px;padding:0}
+body.arrastrando{cursor:grabbing}
+.eq-guardar{position:sticky;bottom:12px;z-index:4;display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:var(--papel);border-radius:18px;padding:12px 14px;margin-top:14px;box-shadow:0 8px 28px rgba(80,50,30,.28)}
+.eq-guardar b{flex:1 1 160px}
+.eq-guardar .btn{padding:12px 18px;font-size:17px}
+.eq-ocupado .eq-grid{opacity:.6;pointer-events:none}
+.eq-atajos{margin:10px 0 4px}
+.eq-atajos .chip-btn{font-size:14px;padding:8px 12px}
+@media (hover:hover){.eq-mas:hover{background:#EFE4C8;color:var(--azul-osc)}}
+@media (min-width:760px){
+  .eq-grid{padding:0 14px 10px}
+  .eq-fila{grid-template-columns:150px repeat(7,minmax(0,1fr));gap:6px}
+  .eq-persona{grid-column:auto;flex-direction:column;justify-content:center;gap:2px}
+  .eq-cab .eq-persona{display:flex}
+  .eq-turno{font-size:15px}
+}
+
+/* Aperturas y cierres */
+.reg-linea{display:flex;gap:10px;align-items:flex-start}
+.reg-falta{color:var(--rojo);font-weight:700}
+.reg-nota{color:var(--rojo-osc);font-size:14px;line-height:1.3;margin-top:2px}
+select.campo.chico{width:auto;padding-right:38px;margin-bottom:0}
+.eq-grid + .eq-ayuda{margin-top:12px}
+body[data-vista="equipo"] .cabeza-vista{padding-bottom:12px}
+/* Avisos centrados; en el horario del equipo salen arriba para no tapar "Guardar" */
+.toast{left:0;right:0;margin:0 auto;width:fit-content;transform:none}
+body[data-vista="equipo"] .toast{top:74px;bottom:auto}

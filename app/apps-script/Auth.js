@@ -34,11 +34,12 @@ function buscarUsuario_(usuario) {
 }
 
 function esGerente_(u) { return /gerente/i.test(u.rol); }
+function esJefe_(u) { return /gerente|jefe/i.test(u.rol); }
 function esEncargado_(u) { return /gerente|encargad|jefe/i.test(u.rol); }
 
 function perfil_(u) {
   return { usuario: u.usuario, nombre: u.nombre, rol: u.rol, contrato: u.contrato, horas: u.horas, tienda: u.tienda,
-    gerente: esGerente_(u), encargado: esEncargado_(u), debeCambiarClave: u.debeCambiar };
+    gerente: esGerente_(u), jefe: esJefe_(u), encargado: esEncargado_(u), debeCambiarClave: u.debeCambiar };
 }
 
 function login_(d) {

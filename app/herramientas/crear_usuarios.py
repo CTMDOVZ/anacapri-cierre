@@ -1,6 +1,6 @@
 """Prepara filas para la hoja Usuarios con una contraseña temporal por persona.
 Uso: python3 app/herramientas/crear_usuarios.py personas.csv
-personas.csv: Usuario,Nombre,Rol,Contrato,Tienda   (Rol: Colaborador/Encargado/Gerente · Contrato: Full/Part)
+personas.csv: Usuario,Nombre,Rol,Contrato,Tienda   (Rol: Colaborador/Encargado/Jefe de tienda/Gerente · Contrato: Full/Part)
 Escribe:
   - app/herramientas/usuarios_filas.local.json  -> filas para pegar en la hoja Usuarios
   - app/herramientas/claves_temporales.local.txt -> usuario y clave temporal de cada uno (NO se sube a git)"""

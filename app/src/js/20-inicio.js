@@ -17,6 +17,9 @@ VISTAS.inicio = {pintar: function(vista){
     {ruta:"horarios", icono:"🗓️", titulo:"Horarios", texto:"Tu horario, disponibilidad y solicitudes"},
     {ruta:"cuenta", icono:"👤", titulo:"Mi cuenta", texto:"Datos y contraseña"}
   ];
+  if(p.jefe) mods.splice(2, 0,
+    {ruta:"equipo", icono:"👥", titulo:"Horario del equipo", texto:"Ver y mover los turnos de todos"},
+    {ruta:"registro", icono:"📋", titulo:"Aperturas y cierres", texto:"Quién abrió y quién cerró"});
   vista.appendChild(el("div",{class:"modulos"}, mods.map(function(m){
     return el("button",{class:"modulo",onclick:function(){ ir(m.ruta); }},[
       el("span",{class:"modulo-icono",text:m.icono}), el("b",{text:m.titulo}), el("small",{text:m.texto})]);
@@ -24,6 +27,7 @@ VISTAS.inicio = {pintar: function(vista){
 
   api("inicio").then(function(d){
     Sesion.perfil = d.perfil; Sesion.guardar();
+    if(!!p.jefe !== !!d.perfil.jefe){ if(rutaActual==="inicio") mostrar(); return; }   /* le cambiaron el rol: se muestran sus botones */
     avisos.innerHTML = "";
     /* Turno de hoy */
     var hoyTxt;

@@ -24,7 +24,7 @@ var HOJA = {
 /* Títulos de cada hoja. "texto" = columnas que se guardan como texto (fechas y horas), para que Sheets no las convierta. */
 var ESQUEMA = {
   'Usuarios': { cab: ['Usuario', 'Nombre', 'Rol', 'Contrato', 'Horas semana', 'Tienda', 'Activo', 'Debe cambiar clave', 'Sal', 'Clave (hash)', 'Creado', 'Último acceso'],
-    texto: [1, 2, 9, 10, 11, 12], nota: 'Rol: Colaborador, Encargado o Gerente. Contrato: Full (48 h) o Part (24 h). Para dar de baja a alguien, desmarca Activo.' },
+    texto: [1, 2, 9, 10, 11, 12], nota: 'Rol: Colaborador, Encargado, Jefe de tienda o Gerente. Contrato: Full (48 h) o Part (24 h). Para dar de baja a alguien, desmarca Activo.' },
   'Sesiones': { cab: ['Token (hash)', 'Usuario', 'Creada', 'Expira'], texto: [1, 2, 3, 4] },
   'Tiendas': { cab: ['Tienda', 'Dirección', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'], texto: [1, 2, 3, 4, 5, 6, 7, 8, 9],
     nota: 'Horario de atención al público por día, en formato 11:30-22:00. Vacío = cerrado.' },
