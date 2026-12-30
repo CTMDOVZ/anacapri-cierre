@@ -1335,7 +1335,16 @@ function num(v){
   else v=v.replace(",",".");                                          /* 2,5 = decimal */
   return Number(v);
 }
-function soles(v){ var n=num(v); return isNaN(n)?"—":"S/ "+n.toFixed(2); }
+/* Montos de dinero: el teclado de la tablet escribe coma. Entiende 4234.90, 4,234.90, 4.234,90 y 4,234,90.
+   Con 1 o 2 cifras al final son céntimos; con grupos de 3 son miles (4,234 = 4234). Si no se entiende, NaN. */
+function dinero(v){
+  if(typeof v==="number") return v;
+  v = String(v==null?"":v).replace(/s\/\.?|\s/gi,"").replace(/[.,]$/,"");
+  if(v==="-"||v==="–") return 0;
+  var m = /^(0)[.,](\d+)$/.exec(v) || /^(\d+|\d{1,3}(?:[.,]\d{3})+)?(?:[.,](\d{1,2}))?$/.exec(v);
+  return m && v ? Number((m[1]||"0").replace(/[.,]/g,"")+"."+(m[2]||"0")) : NaN;
+}
+function soles(v){ var n=dinero(v); return isNaN(n)?"—":"S/ "+n.toFixed(2); }
 function msg(t){ document.getElementById("msg").textContent = t||""; }
 function tema(){ document.body.setAttribute("data-tema", st.tienda||""); }
 
@@ -1361,7 +1370,7 @@ function sino(valor, opciones, onpick){
 }
 function campoDinero(valor, onin, ph){
   var i = el("input",{class:"campo",inputmode:"decimal",placeholder:ph||"0.00"}); i.value = valor||"";
-  i.addEventListener("input",function(){ onin(i.value); });
+  i.addEventListener("input",function(){ onin(i.value); msg(""); });
   return el("div",{class:"dinero"},[el("span",{text:"S/"}),i]);
 }
 function campoTexto(valor, onin, ph, area){
@@ -1611,7 +1620,7 @@ function pintarCaja(){
       b.appendChild(campoTexto(cp.que,function(v){ cp.que=v; guardarBorrador(); },"Ej.: papel higiénico"));
       var chk = el("div",{class:"check oculto"});
       function revisar(){
-        var a=num(cp.sacado), k=num(cp.costo), v=num(cp.vuelto);
+        var a=dinero(cp.sacado), k=dinero(cp.costo), v=dinero(cp.vuelto);
         if(isNaN(a)||isNaN(k)||isNaN(v)){ chk.className="check oculto"; return; }
         var d = Math.round((a-k-v)*100)/100;
         if(d===0){ chk.className="check ok"; chk.textContent="✓ Cuadra: sacaste "+soles(a)+" = costó "+soles(k)+" + vuelto "+soles(v); }
@@ -1673,13 +1682,13 @@ function validar(){
   }
   if(paso===3){
     var c = st.caja;
-    if(isNaN(num(c.efectivo))) return "Escribe el efectivo en caja.";
+    if(isNaN(dinero(c.efectivo))) return String(c.efectivo||"").trim() ? "No se entiende el efectivo en caja. Escríbelo así: 4234.90" : "Escribe el efectivo en caja.";
     if(!c.cuadro) return "Dinos si la caja cuadró.";
-    if(c.cuadro==="no" && (!c.tipoDif || isNaN(num(c.montoDif)))) return "Dinos si faltó o sobró y cuánto.";
+    if(c.cuadro==="no" && (!c.tipoDif || isNaN(dinero(c.montoDif)))) return "Dinos si faltó o sobró y cuánto.";
     if(!c.compro) return "Dinos si se compró algo con dinero de caja.";
     if(c.compro==="si"){
       for(var i=0;i<c.compras.length;i++){ var x=c.compras[i];
-        if(!x.que.trim()||isNaN(num(x.sacado))||isNaN(num(x.costo))||isNaN(num(x.vuelto))||!x.pos) return "Completa los datos de la compra"+(c.compras.length>1?" "+(i+1):"")+".";
+        if(!x.que.trim()||isNaN(dinero(x.sacado))||isNaN(dinero(x.costo))||isNaN(dinero(x.vuelto))||!x.pos) return "Completa los datos de la compra"+(c.compras.length>1?" "+(i+1):"")+".";
         if(!x.foto && !x.sinFactura) return "Toma la foto de la factura"+(c.compras.length>1?" de la compra "+(i+1):"")+".";
       }
     }
@@ -1688,7 +1697,7 @@ function validar(){
       if(!c[M[0]]) return "Dinos si "+M[2]+" efectivo hoy.";
       if(c[M[0]]==="si"){
         for(var r=0;r<L.length;r++){ var y=L[r];
-          if(isNaN(num(y.monto))||num(y.monto)<=0||!String(y.quien||"").trim()) return "Completa el monto y quién hizo "+M[3]+(L.length>1?" "+(r+1):"")+".";
+          if(isNaN(dinero(y.monto))||dinero(y.monto)<=0||!String(y.quien||"").trim()) return "Completa el monto y quién hizo "+M[3]+(L.length>1?" "+(r+1):"")+".";
         }
       }
     }
@@ -1706,11 +1715,11 @@ function paquete(){
     .concat((st.extras||[]).map(function(x){ return {nombre:x.nombre, cantidad:num(x.cantidad), nuevo:true}; }));
   var m = INS().map(function(x){ return {nombre:x[0], unidad:x[1]||"", cantidad:num(st.materiales[x[0]])}; });
   return {id:st.id, tienda:st.tienda, encargado:st.nombre.trim(), helados:h, insumos:m,
-    caja:{efectivo:num(c.efectivo), cuadro:c.cuadro==="si", tipoDif:c.cuadro==="no"?c.tipoDif:"", montoDif:c.cuadro==="no"?num(c.montoDif):0,
+    caja:{efectivo:dinero(c.efectivo), cuadro:c.cuadro==="si", tipoDif:c.cuadro==="no"?c.tipoDif:"", montoDif:c.cuadro==="no"?dinero(c.montoDif):0,
       motivoDif:c.cuadro==="no"?c.motivoDif.trim():"",
-      compras:c.compro==="si"?c.compras.map(function(x){return {que:x.que.trim(),sacado:num(x.sacado),costo:num(x.costo),vuelto:num(x.vuelto),pos:x.pos==="si",foto:x.foto||"",sinFactura:!!x.sinFactura};}):[],
-      retiros:c.retiro==="si"?c.retiros.map(function(y){return {monto:num(y.monto),quien:String(y.quien||"").trim(),hora:y.hora||"",nota:String(y.nota||"").trim()};}):[],
-      ingresos:c.ingreso==="si"?(c.ingresos||[]).map(function(y){return {monto:num(y.monto),quien:String(y.quien||"").trim(),hora:y.hora||"",nota:String(y.nota||"").trim()};}):[],
+      compras:c.compro==="si"?c.compras.map(function(x){return {que:x.que.trim(),sacado:dinero(x.sacado),costo:dinero(x.costo),vuelto:dinero(x.vuelto),pos:x.pos==="si",foto:x.foto||"",sinFactura:!!x.sinFactura};}):[],
+      retiros:c.retiro==="si"?c.retiros.map(function(y){return {monto:dinero(y.monto),quien:String(y.quien||"").trim(),hora:y.hora||"",nota:String(y.nota||"").trim()};}):[],
+      ingresos:c.ingreso==="si"?(c.ingresos||[]).map(function(y){return {monto:dinero(y.monto),quien:String(y.quien||"").trim(),hora:y.hora||"",nota:String(y.nota||"").trim()};}):[],
       faltaSencillo:c.sencillo==="si", sencilloQue:c.sencillo==="si"?c.sencilloQue.trim():"", urgente:c.sencillo==="si"&&c.urgente==="si",
       fotoIzipay:c.fotoIzipay||"", sinIzipay:!c.fotoIzipay&&!!c.sinIzipay}};
 }
