@@ -154,20 +154,6 @@ function leer_(nombre) {
   return out;
 }
 
-/* Filas de un cierre (su ID va en la primera columna), sin leer la hoja entera. */
-function filasDe_(nombre, id) {
-  var h = libro_().getSheetByName(nombre), n = h.getLastRow(), a = -1, b = -1;
-  if (n < 2 || !id) return [];
-  h.getRange(2, 1, n - 1, 1).getValues().forEach(function (r, i) { if (String(r[0]) === id) { if (a < 0) a = i; b = i; } });
-  if (a < 0) return [];
-  var ancho = h.getLastColumn(), cab = h.getRange(1, 1, 1, ancho).getValues()[0].map(function (x) { return String(x).trim(); });
-  return h.getRange(a + 2, 1, b - a + 1, ancho).getValues().filter(function (r) { return String(r[0]) === id; }).map(function (r) {
-    var o = {};
-    cab.forEach(function (c, k) { if (c) o[c] = r[k]; });
-    return o;
-  });
-}
-
 /* Agrega filas al final. Cada fila es un objeto {Título: valor} o una lista en el orden de los títulos. */
 function agregar_(nombre, filas) {
   if (!filas.length) return;

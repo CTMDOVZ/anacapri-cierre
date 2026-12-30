@@ -317,7 +317,7 @@ VISTAS.registro = {pintar: function(vista){
     if(!lista.length) return [el("div",{class:"reg-linea"},[el("span",{text:icono}), el("span",{class:esHoy?"ayuda":"reg-falta",text:vacio})])];
     return lista.map(function(x){
       var nota = x.pendientes ? "Quedó pendiente: "+x.pendientes+(x.observaciones?". "+x.observaciones:"") : (x.alertas||"");
-      return el("div",{class:"reg-linea"},[el("span",{text:icono}), el("div",{},[document.createTextNode(verbo+" "), el("b",{text:x.nombre}),
+      return el("div",{class:"reg-linea"},[el("span",{text:icono}), el("div",{},[document.createTextNode((x.tipo?"Cierre de "+x.tipo.toLowerCase()+":":verbo)+" "), el("b",{text:x.nombre}),
         el("span",{class:"ayuda",text:" · "+x.hora}), nota?el("div",{class:"reg-nota",text:nota}):null])]);
     });
   }

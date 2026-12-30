@@ -181,10 +181,10 @@ function equipoRegistro_(u, d) {
     x.aperturas.push({ nombre: String(r['Nombre']), hora: String(r['Hora de llegada']).slice(0, 5), pendientes: String(r['Tareas pendientes'] || ''),
       observaciones: String(r['Observaciones'] || '') });
   });
-  leer_(HOJA.CIERRES).forEach(function (r) {
+  cierresDeTienda_(v.tienda).forEach(function (r) {
     var x = dias[String(r['Fecha de cierre'])];
-    if (!x || r['Tienda'] !== v.tienda) return;
-    x.cierres.push({ nombre: String(r['Encargado']), hora: String(r['Enviado']).slice(11, 16), alertas: String(r['Alertas'] || '') });
+    if (!x) return;
+    x.cierres.push({ tipo: tipoCierre_(r), nombre: String(r['Encargado']), hora: String(r['Enviado']).slice(11, 16), alertas: String(r['Alertas'] || '') });
   });
   return { hoy: hoy, desde: desde, tienda: v.tienda, tiendas: v.tiendas, dias: lista };
 }

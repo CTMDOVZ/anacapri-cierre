@@ -50,7 +50,7 @@ function dibujarCierres(cuerpo, d){
 
 function vacioCierres(d, que, antes, verFecha){
   return el("div",{class:"tarjeta vacio"},[el("div",{class:"vacio-icono",text:"🌙"}),
-    el("b",{text:d.fechas.length ? "No hay cierre de "+que+" del "+fLarga(d.fecha)+"." : d.tienda+" todavía no tiene cierres en la app."}),
+    el("b",{text:d.fechas.length ? "No hay cierre de "+que+" del "+fLarga(d.fecha)+"." : d.tienda+" todavía no tiene cierres."}),
     antes ? el("p",{},[el("button",{class:"btn-link",text:"Ver el anterior: "+fLarga(antes),onclick:function(){ verFecha(antes); }})]) : null]);
 }
 
