@@ -18,7 +18,7 @@ VISTAS.inicio = {pintar: function(vista){
     {ruta:"cuenta", icono:"👤", titulo:"Mi cuenta", texto:"Datos y contraseña"}
   ];
   var ver = {ruta:"cierres", icono:"🍨", titulo:"Ver cierres", texto:"Helados, insumos y caja por día"};
-  if(p.dueno) mods = [ver, mods[3]];
+  if(p.dueno) mods = [ver, {ruta:"equipo", icono:"🗓️", titulo:"Horarios", texto:"Los turnos de cada tienda"}, mods[3]];
   else if(p.verCierres) mods.splice(2, 0, ver,
     {ruta:"equipo", icono:"👥", titulo:"Horario del equipo", texto:"Ver y mover los turnos de todos"},
     {ruta:"registro", icono:"📋", titulo:"Aperturas y cierres", texto:"Quién abrió y quién cerró"});

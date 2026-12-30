@@ -46,8 +46,8 @@ var RUTAS = {
   'apertura.guardar': aperturaGuardar_
 };
 
-/* El dueño solo mira los cierres. */
-var RUTAS_DUENO = ['sesion', 'salir', 'cuenta.clave', 'inicio', 'cierres.ver', 'cierres.foto'];
+/* El dueño solo mira: cierres y horarios de todas las tiendas. */
+var RUTAS_DUENO = ['sesion', 'salir', 'cuenta.clave', 'inicio', 'cierres.ver', 'cierres.foto', 'equipo.horario'];
 
 function api(req) {
   try {
@@ -63,7 +63,7 @@ function api(req) {
     if (u.debeCambiar && accion !== 'cuenta.clave' && accion !== 'sesion' && accion !== 'salir') {
       throw err_('Primero cambia tu contraseña.');
     }
-    if (esDueno_(u) && RUTAS_DUENO.indexOf(accion) < 0) throw err_('Tu cuenta es solo para ver los cierres.');
+    if (esDueno_(u) && RUTAS_DUENO.indexOf(accion) < 0) throw err_('Tu cuenta es solo para ver los cierres y los horarios.');
     return { ok: true, data: fn(u, datos, req.token) };
   } catch (err) {
     var m = String((err && err.message) || err);

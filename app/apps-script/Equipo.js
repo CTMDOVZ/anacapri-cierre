@@ -1,5 +1,5 @@
 /* ---------- Jefe de tienda: horario del equipo y registro de aperturas y cierres ----------
- * El jefe modifica el horario de SU tienda y puede ver el de las demás. El gerente modifica todas.
+ * El jefe modifica el horario de SU tienda y puede ver el de las demás. El gerente modifica todas. El dueño solo las ve.
  * Cada semana: lunes y martes el equipo envía su disponibilidad, de miércoles a sábado el jefe arma la semana
  * siguiente y el domingo se publica sola. Lo ya publicado se puede corregir.
  */
@@ -27,11 +27,11 @@ function versionTurnos_(turnos) {
 }
 
 function equipoHorario_(u, d) {
-  soloJefe_(u);
+  if (!esDueno_(u)) soloJefe_(u);
   var v = tiendaVista_(u, d.tienda), tienda = v.tienda;
   var hoy = hoy_(), actual = lunesDe_(hoy), siguiente = sumarDias_(actual, 7), pasada = sumarDias_(actual, -7);
   var semana = (d.semana === siguiente || d.semana === pasada) ? d.semana : actual, hasta = sumarDias_(semana, 6);
-  var pub = semanasPublicadas_(tienda), abre = abreParaJefe_(u, semana, pub[semana]);
+  var pub = semanasPublicadas_(tienda), abre = esDueno_(u) ? '' : abreParaJefe_(u, semana, pub[semana]);
   var todos = turnosDe_({ desde: semana, hasta: hasta });
   var turnos = todos.filter(function (t) { return t.tienda === tienda; });
   var conTurno = {};

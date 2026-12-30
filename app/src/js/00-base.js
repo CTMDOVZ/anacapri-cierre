@@ -178,7 +178,7 @@ function mostrar(){
   if(!Sesion.token) ruta = "login";
   else if(Sesion.perfil && Sesion.perfil.debeCambiarClave && ruta!=="clave") ruta = "clave";
   else if(ruta==="login") ruta = "inicio";
-  else if(Sesion.perfil && Sesion.perfil.dueno && ["inicio","cierres","cuenta","clave"].indexOf(ruta)<0) ruta = "inicio";   /* el dueño solo mira los cierres */
+  else if(Sesion.perfil && Sesion.perfil.dueno && ["inicio","cierres","equipo","cuenta","clave"].indexOf(ruta)<0) ruta = "inicio";   /* el dueño solo mira cierres y horarios */
   var v = VISTAS[ruta] || VISTAS.inicio;
   rutaActual = ruta;
   document.body.removeAttribute("data-tema");

@@ -4,8 +4,9 @@
 var Equipo = {tienda:"", semana:"", d:null, turnos:[], original:{}, pasos:[], n:0};
 
 VISTAS.equipo = {pintar: function(vista){
-  if(!(Sesion.perfil||{}).jefe) return ir("inicio", true);
-  vista.appendChild(el("div",{class:"cabeza-vista"},[el("h2",{text:"Horario del equipo"})]));
+  var p = Sesion.perfil||{};
+  if(!p.jefe && !p.dueno) return ir("inicio", true);
+  vista.appendChild(el("div",{class:"cabeza-vista"},[el("h2",{text:p.dueno?"Horarios":"Horario del equipo"})]));
   var cuerpo = el("div",{class:"tab-cuerpo"});
   vista.appendChild(cuerpo);
   if(Equipo.d && cambiosEquipo().length) dibujarEquipo(cuerpo); else cargarEquipo(cuerpo);
@@ -95,7 +96,7 @@ function dibujarEquipo(cuerpo){
   }
   cuerpo.appendChild(barra);
   if(d.pasada) cuerpo.appendChild(el("div",{class:"eq-nota",text:"Esta semana ya pasó: solo se puede ver."}));
-  else if(d.publicado) cuerpo.appendChild(el("div",{class:"eq-nota publicado",text:"✓ Publicado. El equipo ve cada cambio apenas lo guardas."}));
+  else if(d.publicado) cuerpo.appendChild(el("div",{class:"eq-nota publicado",text:d.editable?"✓ Publicado. El equipo ve cada cambio apenas lo guardas.":"✓ Publicado. El equipo ya lo ve."}));
   else {
     var texto = d.abre ? "Lunes y martes el equipo envía su disponibilidad. Podrás armar esta semana desde el "+fLarga(d.abre)+"."
       : d.hoy>=d.entrega ? "Esta semana no tiene turnos."+(d.editable?" El equipo los verá apenas los guardes.":"")
@@ -103,7 +104,7 @@ function dibujarEquipo(cuerpo){
     cuerpo.appendChild(el("div",{class:"eq-nota"},[el("span",{text:texto}),
       d.puedePublicar && d.hoy<d.entrega && Equipo.turnos.length && !cambios.length ? el("button",{type:"button",class:"btn sig",text:"Publicar ahora",onclick:function(){ publicarEquipo(cuerpo); }}) : null]));
   }
-  if(!d.pasada && !d.abre) cuerpo.appendChild(el("p",{class:"ayuda eq-ayuda",text:d.editable
+  if(!d.pasada && !d.abre && !(Sesion.perfil||{}).dueno) cuerpo.appendChild(el("p",{class:"ayuda eq-ayuda",text:d.editable
     ? "Mantén presionado un turno y arrástralo a otro día o a otra persona. Si lo sueltas encima de otro turno, se intercambian. Toca un turno para cambiar las horas, o un espacio vacío para agregar uno."
     : "Solo puedes ver el horario de esta tienda."}));
 
@@ -142,7 +143,7 @@ function dibujarEquipo(cuerpo){
     grid.appendChild(fila);
   });
   cuerpo.appendChild(grid);
-  if(grid.querySelector(".nopuede,.eq-turno i")) cuerpo.appendChild(el("p",{class:"ayuda eq-ayuda",text:"Rayado o con “!”: la persona avisó que no puede, o tiene una solicitud. Toca el turno para ver el detalle."}));
+  if(grid.querySelector(".nopuede,.eq-turno i")) cuerpo.appendChild(el("p",{class:"ayuda eq-ayuda",text:"Rayado o con “!”: la persona avisó que no puede, o tiene una solicitud."+(d.editable?" Toca el turno para ver el detalle.":"")}));
 
   if(d.editable){
     activarArrastre(grid, function(k, celda, sobre){ moverTurno(k, celda.getAttribute("data-u"), celda.getAttribute("data-f"), sobre, cuerpo); });
