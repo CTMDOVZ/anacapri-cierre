@@ -1,10 +1,18 @@
 /* ---------- Jefe de tienda: horario del equipo y registro de aperturas y cierres ----------
  * El jefe modifica el horario de SU tienda y puede ver el de las demás. El gerente modifica todas.
+ * Cada semana: lunes y martes el equipo envía su disponibilidad, de miércoles a sábado el jefe arma la semana
+ * siguiente y el domingo se publica sola. Lo ya publicado se puede corregir.
  */
 
 function soloJefe_(u) { if (!esJefe_(u)) throw err_('Esta sección es solo para jefes de tienda.'); }
 
 function puedeEditarTienda_(u, tienda) { return esGerente_(u) || (esJefe_(u) && !!tienda && u.tienda === tienda); }
+
+/* Lunes y martes la semana siguiente está cerrada para el jefe: devuelve el miércoles en que se abre, o ''. */
+function abreParaJefe_(u, semana, publicada) {
+  var hoy = hoy_(), actual = lunesDe_(hoy);
+  return !esGerente_(u) && !publicada && semana > actual && diaSemana_(hoy) < 2 ? sumarDias_(actual, 2) : '';
+}
 
 function tiendaVista_(u, pedida) {
   var nombres = tiendas_().map(function (t) { return t.nombre; });
@@ -23,7 +31,7 @@ function equipoHorario_(u, d) {
   var v = tiendaVista_(u, d.tienda), tienda = v.tienda;
   var hoy = hoy_(), actual = lunesDe_(hoy), siguiente = sumarDias_(actual, 7), pasada = sumarDias_(actual, -7);
   var semana = (d.semana === siguiente || d.semana === pasada) ? d.semana : actual, hasta = sumarDias_(semana, 6);
-  var pub = semanasPublicadas_(tienda);
+  var pub = semanasPublicadas_(tienda), abre = abreParaJefe_(u, semana, pub[semana]);
   var todos = turnosDe_({ desde: semana, hasta: hasta });
   var turnos = todos.filter(function (t) { return t.tienda === tienda; });
   var conTurno = {};
@@ -44,7 +52,7 @@ function equipoHorario_(u, d) {
     if (s.idTurno) abiertas[s.idTurno] = texto;
   });
   return {
-    hoy: hoy, semana: semana, tienda: tienda, tiendas: v.tiendas, editable: semana !== pasada && puedeEditarTienda_(u, tienda), pasada: semana === pasada, publicado: !!pub[semana],
+    hoy: hoy, semana: semana, tienda: tienda, tiendas: v.tiendas, editable: semana !== pasada && !abre && puedeEditarTienda_(u, tienda), abre: abre, entrega: sumarDias_(semana, -1), puedePublicar: esGerente_(u), pasada: semana === pasada, publicado: !!pub[semana],
     semanas: [{ lunes: pasada, etiqueta: 'Semana pasada', publicado: !!pub[pasada] }, { lunes: actual, etiqueta: 'Esta semana', publicado: !!pub[actual] }, { lunes: siguiente, etiqueta: 'Próxima semana', publicado: !!pub[siguiente] }],
     dias: [0, 1, 2, 3, 4, 5, 6].map(function (i) { return sumarDias_(semana, i); }),
     atencion: horarioTienda_(tienda),
@@ -67,6 +75,7 @@ function equipoGuardar_(u, d) {
   if (!puedeEditarTienda_(u, tienda)) throw err_('Solo puedes modificar el horario de tu tienda.');
   var hoy = hoy_(), actual = lunesDe_(hoy);
   if (semana !== actual && semana !== sumarDias_(actual, 7)) throw err_('Solo puedes modificar esta semana o la próxima.');
+  if (abreParaJefe_(u, semana, semanaPublicada_(semana, tienda))) throw err_('El horario de la próxima semana se arma de miércoles a sábado.');
   var hasta = sumarDias_(semana, 6);
   var res = conLock_(function () {
     var todos = turnosDe_({ desde: semana, hasta: hasta });
@@ -140,11 +149,11 @@ function equipoGuardar_(u, d) {
   return out;
 }
 
-/* Publica la semana SOLO para esa tienda: desde ese momento su equipo ve los turnos. */
+/* El gerente puede publicar una semana antes del domingo, SOLO para esa tienda. */
 function equipoPublicar_(u, d) {
   soloJefe_(u);
   var tienda = String(d.tienda || ''), semana = String(d.semana || '');
-  if (!puedeEditarTienda_(u, tienda)) throw err_('Solo puedes publicar el horario de tu tienda.');
+  if (!esGerente_(u)) throw err_('El horario se publica solo el domingo.');
   var actual = lunesDe_(hoy_());
   if (semana !== actual && semana !== sumarDias_(actual, 7)) throw err_('Solo puedes publicar esta semana o la próxima.');
   conLock_(function () {

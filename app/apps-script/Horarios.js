@@ -119,9 +119,18 @@ function disponibilidadGuardar_(u, d) {
 
 /* ---------- Turnos publicados ---------- */
 
-/* Semanas publicadas de una tienda: {lunes: true}. Una fila sin tienda publica la semana para todas. */
+/* El horario de cada semana se entrega el domingo anterior: desde ese día se publica solo. */
+function yaSeEntrega_(lunes) { return hoy_() >= sumarDias_(lunes, -1); }
+
+/* Semanas publicadas de una tienda: {lunes: true}. Son las que ya se entregaron y tienen turnos, más las que el
+ * gerente publicó antes (hoja Semanas; una fila sin tienda vale para todas). Con filas, solo mira esa hoja. */
 function semanasPublicadas_(tienda, filas) {
   var set = {};
+  if (!filas) leer_(HOJA.TURNOS).forEach(function (r) {
+    if (r['Tienda'] !== tienda || !r['Fecha'] || !r['Usuario']) return;
+    var lunes = lunesDe_(String(r['Fecha']));
+    if (!set[lunes] && yaSeEntrega_(lunes)) set[lunes] = true;
+  });
   (filas || leer_(HOJA.SEMANAS)).forEach(function (r) {
     var t = String(r['Tienda'] || '');
     if (/publicad/i.test(String(r['Estado'])) && (!t || t === tienda)) set[String(r['Semana'])] = true;
@@ -146,7 +155,7 @@ function turnoDeFila_(r) {
 function turnosDe_(filtro) {
   var filas = filtro.soloPublicados ? leer_(HOJA.SEMANAS) : null, pub = {};
   return leer_(HOJA.TURNOS).filter(function (r) { return r['Fecha'] && r['Usuario']; }).map(turnoDeFila_).filter(function (t) {
-    if (filas && !(pub[t.tienda] = pub[t.tienda] || semanasPublicadas_(t.tienda, filas))[lunesDe_(t.fecha)]) return false;
+    if (filas && !yaSeEntrega_(lunesDe_(t.fecha)) && !(pub[t.tienda] = pub[t.tienda] || semanasPublicadas_(t.tienda, filas))[lunesDe_(t.fecha)]) return false;
     if (filtro.usuario && t.usuario !== filtro.usuario) return false;
     if (filtro.tienda && t.tienda !== filtro.tienda) return false;
     if (filtro.desde && t.fecha < filtro.desde) return false;

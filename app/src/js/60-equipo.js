@@ -97,11 +97,13 @@ function dibujarEquipo(cuerpo){
   if(d.pasada) cuerpo.appendChild(el("div",{class:"eq-nota",text:"Esta semana ya pasó: solo se puede ver."}));
   else if(d.publicado) cuerpo.appendChild(el("div",{class:"eq-nota publicado",text:"✓ Publicado. El equipo ve cada cambio apenas lo guardas."}));
   else {
-    var falta = !Equipo.turnos.length ? "Agrega los turnos para poder publicarla." : cambios.length ? "Guarda tus cambios para poder publicarla." : "";
-    cuerpo.appendChild(el("div",{class:"eq-nota"},[el("span",{text:"Esta semana aún no está publicada: el equipo todavía no la ve."+(d.editable && falta?" "+falta:"")}),
-      d.editable && !falta ? el("button",{type:"button",class:"btn sig",text:"Publicar horario",onclick:function(){ publicarEquipo(cuerpo); }}) : null]));
+    var texto = d.abre ? "Lunes y martes el equipo envía su disponibilidad. Podrás armar esta semana desde el "+fLarga(d.abre)+"."
+      : d.hoy>=d.entrega ? "Esta semana no tiene turnos."+(d.editable?" El equipo los verá apenas los guardes.":"")
+      : "El equipo todavía no ve esta semana. Se publica sola el "+fLarga(d.entrega)+"."+(d.editable && !d.puedePublicar?" Tienes hasta el sábado para armarla.":"");
+    cuerpo.appendChild(el("div",{class:"eq-nota"},[el("span",{text:texto}),
+      d.puedePublicar && d.hoy<d.entrega && Equipo.turnos.length && !cambios.length ? el("button",{type:"button",class:"btn sig",text:"Publicar ahora",onclick:function(){ publicarEquipo(cuerpo); }}) : null]));
   }
-  if(!d.pasada) cuerpo.appendChild(el("p",{class:"ayuda eq-ayuda",text:d.editable
+  if(!d.pasada && !d.abre) cuerpo.appendChild(el("p",{class:"ayuda eq-ayuda",text:d.editable
     ? "Mantén presionado un turno y arrástralo a otro día o a otra persona. Si lo sueltas encima de otro turno, se intercambian. Toca un turno para cambiar las horas, o un espacio vacío para agregar uno."
     : "Solo puedes ver el horario de esta tienda."}));
 
