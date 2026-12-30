@@ -9,7 +9,7 @@ var Sesion = {
   token: "", perfil: null,
   cargar: function(){ try{ var s = JSON.parse(localStorage.getItem(CLAVE_SESION)||"null"); if(s && s.token){ this.token=s.token; this.perfil=s.perfil; } }catch(e){} },
   guardar: function(){ try{ localStorage.setItem(CLAVE_SESION, JSON.stringify({token:this.token, perfil:this.perfil})); }catch(e){} },
-  borrar: function(){ this.token=""; this.perfil=null; Equipo.d=null; Equipo.tienda=Equipo.semana=Registro.tienda=""; try{ localStorage.removeItem(CLAVE_SESION); }catch(e){} }
+  borrar: function(){ this.token=""; this.perfil=null; Equipo.d=null; Equipo.tienda=Equipo.semana=Registro.tienda=Cierres.tienda=Cierres.fecha=""; try{ localStorage.removeItem(CLAVE_SESION); }catch(e){} }
 };
 
 /* Llama al servidor. Devuelve una promesa con los datos o un Error (e.red = true si fue falta de internet). */
@@ -178,6 +178,7 @@ function mostrar(){
   if(!Sesion.token) ruta = "login";
   else if(Sesion.perfil && Sesion.perfil.debeCambiarClave && ruta!=="clave") ruta = "clave";
   else if(ruta==="login") ruta = "inicio";
+  else if(Sesion.perfil && Sesion.perfil.dueno && ["inicio","cierres","cuenta","clave"].indexOf(ruta)<0) ruta = "inicio";   /* el dueño solo mira los cierres */
   var v = VISTAS[ruta] || VISTAS.inicio;
   rutaActual = ruta;
   document.body.removeAttribute("data-tema");

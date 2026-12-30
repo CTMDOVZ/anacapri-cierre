@@ -24,7 +24,7 @@ var HOJA = {
 /* Títulos de cada hoja. "texto" = columnas que se guardan como texto (fechas y horas), para que Sheets no las convierta. */
 var ESQUEMA = {
   'Usuarios': { cab: ['Usuario', 'Nombre', 'Rol', 'Contrato', 'Horas semana', 'Tienda', 'Activo', 'Debe cambiar clave', 'Sal', 'Clave (hash)', 'Creado', 'Último acceso'],
-    texto: [1, 2, 9, 10, 11, 12], nota: 'Rol: Colaborador, Encargado, Jefe de tienda o Gerente. Contrato: Full (48 h) o Part (24 h). Para dar de baja a alguien, desmarca Activo.' },
+    texto: [1, 2, 9, 10, 11, 12], nota: 'Rol: Colaborador, Encargado, Jefe de tienda, Dueño (solo ve los cierres de todas las tiendas) o Gerente. Contrato: Full (48 h) o Part (24 h). Para dar de baja a alguien, desmarca Activo.' },
   'Sesiones': { cab: ['Token (hash)', 'Usuario', 'Creada', 'Expira'], texto: [1, 2, 3, 4] },
   'Tiendas': { cab: ['Tienda', 'Dirección', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'], texto: [1, 2, 3, 4, 5, 6, 7, 8, 9],
     nota: 'Horario de atención al público por día, en formato 11:30-22:00. Vacío = cerrado.' },
@@ -152,6 +152,20 @@ function leer_(nombre) {
     if (!vacia) out.push(o);
   }
   return out;
+}
+
+/* Filas de un cierre (su ID va en la primera columna), sin leer la hoja entera. */
+function filasDe_(nombre, id) {
+  var h = libro_().getSheetByName(nombre), n = h.getLastRow(), a = -1, b = -1;
+  if (n < 2 || !id) return [];
+  h.getRange(2, 1, n - 1, 1).getValues().forEach(function (r, i) { if (String(r[0]) === id) { if (a < 0) a = i; b = i; } });
+  if (a < 0) return [];
+  var ancho = h.getLastColumn(), cab = h.getRange(1, 1, 1, ancho).getValues()[0].map(function (x) { return String(x).trim(); });
+  return h.getRange(a + 2, 1, b - a + 1, ancho).getValues().filter(function (r) { return String(r[0]) === id; }).map(function (r) {
+    var o = {};
+    cab.forEach(function (c, k) { if (c) o[c] = r[k]; });
+    return o;
+  });
 }
 
 /* Agrega filas al final. Cada fila es un objeto {Título: valor} o una lista en el orden de los títulos. */

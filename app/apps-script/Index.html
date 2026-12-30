@@ -440,6 +440,30 @@ body[data-vista="equipo"] .toast{top:74px;bottom:auto}
 .eq-ocupado .eq-nota .btn,.eq-ocupado .fila-chips{pointer-events:none;opacity:.6}
 @media (min-width:760px){.eq-nota:has(.btn){display:flex;align-items:center;justify-content:space-between;gap:16px}.eq-nota .btn{width:auto;margin:0;flex:none}}
 
+/* Ver cierres */
+.pildora.mal{background:#FDECEA;color:var(--rojo-osc)}
+.vc-fecha{display:flex;gap:8px;align-items:center;max-width:380px}
+.vc-fecha .campo{flex:1;min-width:0;margin:0;text-align:center;font-size:17px;padding:11px 10px}
+.vc-flecha{flex:none;width:48px;height:48px;border-radius:50%;border:2px solid var(--crema-2);background:var(--papel);color:var(--azul-osc);font:800 24px/1 var(--txt);cursor:pointer}
+.vc-flecha:disabled{opacity:.35;cursor:default}
+.vc-item{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:9px 6px;border-bottom:1px solid var(--crema-2);break-inside:avoid}
+.vc-item b{font-size:19px;color:var(--azul-osc);text-align:right;white-space:nowrap}
+.vc-item small{font-size:13px;font-weight:600;color:var(--gris)}
+.vc-item.agotado b{color:var(--rojo);font-size:16px}
+@media (min-width:560px){.vc-lista{columns:2;column-gap:34px;column-rule:1.5px solid var(--crema-2)}}
+.vc-efectivo{background:var(--crema);border-radius:16px;padding:14px 16px;margin:6px 0 10px;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.vc-efectivo small{font-size:16px;font-weight:700;color:var(--gris)}
+.vc-efectivo b{font-size:26px;color:var(--azul-osc)}
+.vc-mal span:last-child{color:var(--rojo-osc);font-weight:800}
+.resumen .btn-link{padding:0}
+.vc-mov{display:flex;justify-content:space-between;gap:14px;padding:10px 4px;border-bottom:1px solid var(--crema-2)}
+.vc-mov:last-child{border-bottom:0}
+.vc-monto{text-align:right;flex:none;display:flex;flex-direction:column;align-items:flex-end}
+.vc-foto{text-align:center;min-height:60px}
+.vc-foto img{max-width:100%;max-height:65vh;border-radius:12px}
+body[data-vista="cierres"] .cabeza-vista{padding-bottom:12px}
+.saludo + .modulos{margin-top:14px}
+
 </style>
 </head>
 <body>
@@ -460,7 +484,7 @@ var Sesion = {
   token: "", perfil: null,
   cargar: function(){ try{ var s = JSON.parse(localStorage.getItem(CLAVE_SESION)||"null"); if(s && s.token){ this.token=s.token; this.perfil=s.perfil; } }catch(e){} },
   guardar: function(){ try{ localStorage.setItem(CLAVE_SESION, JSON.stringify({token:this.token, perfil:this.perfil})); }catch(e){} },
-  borrar: function(){ this.token=""; this.perfil=null; Equipo.d=null; Equipo.tienda=Equipo.semana=Registro.tienda=""; try{ localStorage.removeItem(CLAVE_SESION); }catch(e){} }
+  borrar: function(){ this.token=""; this.perfil=null; Equipo.d=null; Equipo.tienda=Equipo.semana=Registro.tienda=Cierres.tienda=Cierres.fecha=""; try{ localStorage.removeItem(CLAVE_SESION); }catch(e){} }
 };
 
 /* Llama al servidor. Devuelve una promesa con los datos o un Error (e.red = true si fue falta de internet). */
@@ -629,6 +653,7 @@ function mostrar(){
   if(!Sesion.token) ruta = "login";
   else if(Sesion.perfil && Sesion.perfil.debeCambiarClave && ruta!=="clave") ruta = "clave";
   else if(ruta==="login") ruta = "inicio";
+  else if(Sesion.perfil && Sesion.perfil.dueno && ["inicio","cierres","cuenta","clave"].indexOf(ruta)<0) ruta = "inicio";   /* el dueño solo mira los cierres */
   var v = VISTAS[ruta] || VISTAS.inicio;
   rutaActual = ruta;
   document.body.removeAttribute("data-tema");
@@ -726,7 +751,7 @@ VISTAS.cuenta = {pintar: function(vista){
   var fila = function(a,b){ return el("div",{},[el("span",{text:a}), el("span",{text:b||"—"})]); };
   vista.appendChild(el("div",{class:"tarjeta angosta"},[
     el("div",{class:"cuenta-cab"},[el("span",{class:"avatar grande",text:iniciales(p.nombre)}), el("div",{},[el("h2",{text:p.nombre}), el("p",{class:"ayuda",text:"@"+p.usuario})])]),
-    el("div",{class:"resumen"},[fila("Tienda",p.tienda), fila("Rol",p.rol), fila("Contrato",p.contrato?p.contrato+" · "+p.horas+" h por semana":"")]),
+    el("div",{class:"resumen"},[fila("Tienda",p.dueno?"Todas":p.tienda), fila("Rol",p.rol), p.dueno ? null : fila("Contrato",p.contrato?p.contrato+" · "+p.horas+" h por semana":"")]),
     el("div",{class:"pregunta",text:"Cambiar contraseña"}),
     formClave(false, function(){ ir("inicio"); }),
     el("button",{class:"btn atras ancho",style:"margin-top:18px",text:"Cerrar sesión",onclick:cerrarSesion})
@@ -744,7 +769,7 @@ VISTAS.inicio = {pintar: function(vista){
     el("p",{class:"ayuda",text:(p.tienda?p.tienda+" · ":"")+fLarga(hoyLocal())})
   ]));
   var avisos = el("div",{class:"avisos"}, [el("div",{class:"tarjeta cargando chica"},[el("div",{class:"spinner"})])]);
-  vista.appendChild(avisos);
+  if(!p.dueno) vista.appendChild(avisos);
 
   var mods = [
     {ruta:"apertura", icono:"☀️", titulo:"Apertura", texto:"Al llegar a la tienda"},
@@ -752,7 +777,9 @@ VISTAS.inicio = {pintar: function(vista){
     {ruta:"horarios", icono:"🗓️", titulo:"Horarios", texto:"Tu horario, disponibilidad y solicitudes"},
     {ruta:"cuenta", icono:"👤", titulo:"Mi cuenta", texto:"Datos y contraseña"}
   ];
-  if(p.jefe) mods.splice(2, 0,
+  var ver = {ruta:"cierres", icono:"🍨", titulo:"Ver cierres", texto:"Helados, insumos y caja por día"};
+  if(p.dueno) mods = [ver, mods[3]];
+  else if(p.verCierres) mods.splice(2, 0, ver,
     {ruta:"equipo", icono:"👥", titulo:"Horario del equipo", texto:"Ver y mover los turnos de todos"},
     {ruta:"registro", icono:"📋", titulo:"Aperturas y cierres", texto:"Quién abrió y quién cerró"});
   vista.appendChild(el("div",{class:"modulos"}, mods.map(function(m){
@@ -762,7 +789,8 @@ VISTAS.inicio = {pintar: function(vista){
 
   api("inicio").then(function(d){
     Sesion.perfil = d.perfil; Sesion.guardar();
-    if(!!p.jefe !== !!d.perfil.jefe){ if(rutaActual==="inicio") mostrar(); return; }   /* le cambiaron el rol: se muestran sus botones */
+    if(p.rol !== d.perfil.rol){ if(rutaActual==="inicio") mostrar(); return; }   /* le cambiaron el rol: se muestran sus botones */
+    if(d.perfil.dueno) return;
     avisos.innerHTML = "";
     /* Turno de hoy */
     var hoyTxt;
@@ -2186,6 +2214,111 @@ VISTAS.registro = {pintar: function(vista){
   }
   cargar();
 }};
+
+/* ---------- Ver cierres: helados, insumos y caja por tienda y fecha ---------- */
+
+var Cierres = {tienda:"", fecha:"", tab:"helados", pedido:0};
+
+/* 1595.5 -> "S/ 1,595.50" */
+function plata(n){ var p = Number(n||0).toFixed(2).split("."); return "S/ "+p[0].replace(/\B(?=(\d{3})+(?!\d))/g,",")+"."+p[1]; }
+function horaDe(s){ return String(s).slice(11,16); }
+
+VISTAS.cierres = {pintar: function(vista){
+  if(!(Sesion.perfil||{}).verCierres) return ir("inicio", true);
+  vista.appendChild(el("div",{class:"cabeza-vista"},[el("h2",{text:"Ver cierres"})]));
+  var cuerpo = el("div",{class:"tab-cuerpo"});
+  vista.appendChild(cuerpo);
+  cargarCierres(cuerpo);
+}};
+
+function cargarCierres(cuerpo){
+  var n = ++Cierres.pedido;
+  cargando(cuerpo);
+  api("cierres.ver",{tienda:Cierres.tienda, fecha:Cierres.fecha}).then(function(d){ if(n===Cierres.pedido) dibujarCierres(cuerpo, d); },
+    function(e){ if(n===Cierres.pedido) errorEn(cuerpo, e, function(){ cargarCierres(cuerpo); }); });
+}
+
+function dibujarCierres(cuerpo, d){
+  cuerpo.innerHTML = "";
+  Cierres.tienda = d.tienda;
+  function verFecha(f){ Cierres.fecha = f; cargarCierres(cuerpo); }
+
+  if(d.tiendas.length>1) cuerpo.appendChild(el("div",{class:"fila-chips"}, d.tiendas.map(function(t){
+    return el("button",{class:"chip-btn"+(t===d.tienda?" sel":""),text:t,onclick:function(){ Cierres.tienda=t; cargarCierres(cuerpo); }}); })));
+
+  var antes = d.fechas.filter(function(f){ return f<d.fecha; }).pop(), despues = d.fechas.filter(function(f){ return f>d.fecha; })[0];
+  var campo = el("input",{class:"campo",type:"date",value:d.fecha,max:d.hoy,"aria-label":"Fecha del cierre",onchange:function(){ if(campo.value) verFecha(campo.value); }});
+  cuerpo.appendChild(el("div",{class:"vc-fecha"},[
+    el("button",{type:"button",class:"vc-flecha",text:"‹","aria-label":"Cierre anterior",disabled:!antes,onclick:function(){ verFecha(antes); }}), campo,
+    el("button",{type:"button",class:"vc-flecha",text:"›","aria-label":"Cierre siguiente",disabled:!despues,onclick:function(){ verFecha(despues); }})]));
+
+  var zona = el("div");
+  function tabs(){
+    zona.innerHTML = "";
+    zona.appendChild(segmentos(Cierres.tab,[["helados","Helados"],["insumos","Insumos"],["caja","Caja"]],function(t){ Cierres.tab=t; tabs(); }));
+    if(Cierres.tab==="caja"){
+      if(!d.cajas.length) zona.appendChild(vacioCierres(d, "caja", antes, verFecha));
+      d.cajas.forEach(function(c){ zona.appendChild(tarjetaCaja(c, d)); });
+    } else zona.appendChild(d.inventario ? tarjetaInventario(d.inventario, Cierres.tab, d) : vacioCierres(d, "inventario", antes, verFecha));
+  }
+  tabs();
+  cuerpo.appendChild(zona);
+}
+
+function vacioCierres(d, que, antes, verFecha){
+  return el("div",{class:"tarjeta vacio"},[el("div",{class:"vacio-icono",text:"🌙"}),
+    el("b",{text:d.fechas.length ? "No hay cierre de "+que+" del "+fLarga(d.fecha)+"." : d.tienda+" todavía no tiene cierres en la app."}),
+    antes ? el("p",{},[el("button",{class:"btn-link",text:"Ver el anterior: "+fLarga(antes),onclick:function(){ verFecha(antes); }})]) : null]);
+}
+
+function cabezaCierre(c, d, pildora){
+  return el("div",{class:"tarjeta-cab"},[el("div",{},[el("b",{text:d.tienda+" · "+fCorta(d.fecha)}), el("div",{class:"ayuda",text:"Lo hizo "+c.quien+", "+
+    (c.enviado.slice(0,10)===d.fecha?"":fCorta(c.enviado.slice(0,10))+" ")+horaDe(c.enviado)})]), pildora]);
+}
+
+function tarjetaInventario(inv, tipo, d){
+  var lista = inv[tipo], fin = lista.filter(function(x){ return !x.cantidad; }).length;
+  return el("div",{class:"tarjeta"},[
+    cabezaCierre(inv, d, el("span",{class:"pildora"+(fin?" mal":" ok"),text:fin ? fin+(fin===1?" agotado":" agotados") : "Nada agotado"})),
+    lista.length ? el("div",{class:"vc-lista"}, lista.map(function(x){
+      return el("div",{class:"vc-item"+(x.cantidad?"":" agotado")},[el("span",{text:x.nombre}),
+        el("b",{},[x.cantidad?String(x.cantidad):"Agotado", x.cantidad&&x.unidad?el("small",{text:" "+x.unidad}):null])]);
+    })) : el("p",{class:"ayuda",text:"Ese cierre no tiene "+tipo+"."})]);
+}
+
+function tarjetaCaja(c, d){
+  var fila = function(a, b, mal){ return el("div",{class:mal?"vc-mal":null},[el("span",{text:a}), typeof b==="string"?el("span",{text:b}):b]); };
+  var foto = function(titulo, compra){ return el("button",{type:"button",class:"btn-link",text:"Ver foto",onclick:function(){ verFotoCierre(titulo, c.id, compra); }}); };
+  var suma = function(tipo){ return c.movimientos.filter(function(m){ return m.tipo===tipo; }).reduce(function(a,m){ return a+m.monto; },0); };
+  var kids = [
+    cabezaCierre(c, d, el("span",{class:"pildora "+(c.cuadro?"ok":"mal"),text:c.cuadro?"Cuadró":(c.tipoDif||"No cuadró")+" "+plata(c.dif)})),
+    el("div",{class:"vc-efectivo"},[el("small",{text:"Efectivo en caja"}), el("b",{text:plata(c.efectivo)})]),
+    el("div",{class:"resumen"},[
+      c.cuadro ? null : fila("Motivo", c.motivo||"Sin motivo", true),
+      fila("Foto de Izipay", c.izipay ? foto("Cierre de Izipay") : "Sin foto", !c.izipay),
+      fila("Compras", c.compras.length ? plata(c.compras.reduce(function(a,x){ return a+x.costo; },0)) : "Ninguna"),
+      fila("Retiros", suma("Retiro") ? plata(suma("Retiro")) : "Ninguno"),
+      fila("Ingresos", suma("Ingreso") ? plata(suma("Ingreso")) : "Ninguno"),
+      fila("Sencillo", c.faltaSencillo ? (c.urgente?"URGENTE: ":"Falta: ")+(c.sencillo||"sin detalle") : "No falta", c.faltaSencillo && c.urgente)
+    ])];
+  if(c.compras.length) kids.push(el("div",{class:"pregunta",text:"Compras"}), el("div",{}, c.compras.map(function(x, i){
+    var mal = [x.dif?"No cuadra por "+plata(Math.abs(x.dif)):"", x.pos?"":"No registrada en el POS", x.foto?"":"Sin foto de factura"].filter(Boolean).join(" · ");
+    return el("div",{class:"vc-mov"},[el("div",{},[el("b",{text:x.que}), el("div",{class:"ayuda",text:"Sacó "+plata(x.sacado)+", devolvió "+plata(x.vuelto)}), mal?el("div",{class:"reg-nota",text:mal}):null]),
+      el("div",{class:"vc-monto"},[el("b",{text:plata(x.costo)}), x.foto?foto(x.que, i):null])]);
+  })));
+  if(c.movimientos.length) kids.push(el("div",{class:"pregunta",text:"Retiros e ingresos"}), el("div",{}, c.movimientos.map(function(m){
+    return el("div",{class:"vc-mov"},[el("div",{},[el("b",{text:m.tipo+(m.quien?" · "+m.quien:"")}), el("div",{class:"ayuda",text:[m.hora, m.nota].filter(Boolean).join(" · ")})]),
+      el("div",{class:"vc-monto"},[el("b",{text:plata(m.monto)})])]);
+  })));
+  return el("div",{class:"tarjeta"}, kids);
+}
+
+function verFotoCierre(titulo, cierre, compra){
+  var caja = el("div",{class:"vc-foto"},[el("div",{class:"spinner"})]);
+  modal(titulo,[caja],[{texto:"Cerrar",clase:"sig"}]);
+  api("cierres.foto",{cierre:cierre, compra:compra}).then(function(r){ caja.innerHTML=""; caja.appendChild(el("img",{src:r.foto,alt:titulo})); },
+    function(e){ caja.innerHTML=""; caja.appendChild(el("p",{class:"alerta",text:e.message})); });
+}
 
 /* ---------- Arranque ---------- */
 

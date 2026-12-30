@@ -40,9 +40,14 @@ var RUTAS = {
   'solicitudes.cancelar': solicitudesCancelar_,
   'cierre.config': cierreConfig_,
   'cierre.guardar': cierreGuardar_,
+  'cierres.ver': cierresVer_,
+  'cierres.foto': cierresFoto_,
   'apertura.config': aperturaConfig_,
   'apertura.guardar': aperturaGuardar_
 };
+
+/* El dueño solo mira los cierres. */
+var RUTAS_DUENO = ['sesion', 'salir', 'cuenta.clave', 'inicio', 'cierres.ver', 'cierres.foto'];
 
 function api(req) {
   try {
@@ -58,6 +63,7 @@ function api(req) {
     if (u.debeCambiar && accion !== 'cuenta.clave' && accion !== 'sesion' && accion !== 'salir') {
       throw err_('Primero cambia tu contraseña.');
     }
+    if (esDueno_(u) && RUTAS_DUENO.indexOf(accion) < 0) throw err_('Tu cuenta es solo para ver los cierres.');
     return { ok: true, data: fn(u, datos, req.token) };
   } catch (err) {
     var m = String((err && err.message) || err);
@@ -85,6 +91,7 @@ function autorizar() {
 /* ---------- Inicio ---------- */
 
 function inicio_(u) {
+  if (esDueno_(u)) return { perfil: perfil_(u), hoy: hoy_() };
   var hoy = hoy_();
   var lunes = lunesDe_(hoy);
   var turnos = turnosDe_({ usuario: u.usuario, desde: hoy, hasta: sumarDias_(lunes, 13), soloPublicados: true }).map(limpiarTurno_);

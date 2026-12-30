@@ -70,7 +70,7 @@ VISTAS.cuenta = {pintar: function(vista){
   var fila = function(a,b){ return el("div",{},[el("span",{text:a}), el("span",{text:b||"—"})]); };
   vista.appendChild(el("div",{class:"tarjeta angosta"},[
     el("div",{class:"cuenta-cab"},[el("span",{class:"avatar grande",text:iniciales(p.nombre)}), el("div",{},[el("h2",{text:p.nombre}), el("p",{class:"ayuda",text:"@"+p.usuario})])]),
-    el("div",{class:"resumen"},[fila("Tienda",p.tienda), fila("Rol",p.rol), fila("Contrato",p.contrato?p.contrato+" · "+p.horas+" h por semana":"")]),
+    el("div",{class:"resumen"},[fila("Tienda",p.dueno?"Todas":p.tienda), fila("Rol",p.rol), p.dueno ? null : fila("Contrato",p.contrato?p.contrato+" · "+p.horas+" h por semana":"")]),
     el("div",{class:"pregunta",text:"Cambiar contraseña"}),
     formClave(false, function(){ ir("inicio"); }),
     el("button",{class:"btn atras ancho",style:"margin-top:18px",text:"Cerrar sesión",onclick:cerrarSesion})

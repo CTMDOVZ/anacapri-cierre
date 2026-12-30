@@ -35,11 +35,13 @@ function buscarUsuario_(usuario) {
 
 function esGerente_(u) { return /gerente/i.test(u.rol); }
 function esJefe_(u) { return /gerente|jefe/i.test(u.rol); }
+function esDueno_(u) { return /due[ñn][oa]/i.test(u.rol); }
+function esPersonal_(u) { return !esGerente_(u) && !esDueno_(u); }   /* los que tienen turnos */
 function esEncargado_(u) { return /gerente|encargad|jefe/i.test(u.rol); }
 
 function perfil_(u) {
   return { usuario: u.usuario, nombre: u.nombre, rol: u.rol, contrato: u.contrato, horas: u.horas, tienda: u.tienda,
-    gerente: esGerente_(u), jefe: esJefe_(u), encargado: esEncargado_(u), debeCambiarClave: u.debeCambiar };
+    gerente: esGerente_(u), jefe: esJefe_(u), encargado: esEncargado_(u), dueno: esDueno_(u), verCierres: esJefe_(u) || esDueno_(u), debeCambiarClave: u.debeCambiar };
 }
 
 function login_(d) {
@@ -107,7 +109,7 @@ function cambiarClave_(u, d) {
 
 /* Compañeros activos de una tienda (para cambios de turno). */
 function equipo_(tienda) {
-  return usuarios_().filter(function (x) { return x.activo && x.tienda === tienda && !esGerente_(x); })
+  return usuarios_().filter(function (x) { return x.activo && x.tienda === tienda && esPersonal_(x); })
     .map(function (x) { return { usuario: x.usuario, nombre: x.nombre, contrato: x.contrato }; });
 }
 

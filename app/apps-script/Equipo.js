@@ -37,7 +37,7 @@ function equipoHorario_(u, d) {
   var conTurno = {};
   turnos.forEach(function (t) { conTurno[t.usuario] = t.nombre; });
   var equipo = usuarios_().filter(function (x) {
-    var suyo = conTurno[x.usuario] !== undefined, entra = suyo || (x.activo && x.tienda === tienda && !esGerente_(x));
+    var suyo = conTurno[x.usuario] !== undefined, entra = suyo || (x.activo && x.tienda === tienda && esPersonal_(x));
     if (entra) delete conTurno[x.usuario];
     return entra;
   }).map(function (x) { return { usuario: x.usuario, nombre: x.nombre, contrato: x.contrato, horas: x.horas, jefe: esJefe_(x) }; });
@@ -100,7 +100,7 @@ function equipoGuardar_(u, d) {
       var p = personas[n.usuario];
       if (!p || !p.activo) throw err_('Hay un turno de una persona que ya no está activa.');
       var eraSuyo = antes.some(function (t) { return t.usuario === n.usuario; });
-      if (!eraSuyo && (p.tienda !== tienda || esGerente_(p))) throw err_(p.nombre + ' no es de esta tienda.');
+      if (!eraSuyo && (p.tienda !== tienda || !esPersonal_(p))) throw err_(p.nombre + ' no es de esta tienda.');
       n.nombre = p.nombre;
       return n;
     });

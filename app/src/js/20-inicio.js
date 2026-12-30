@@ -9,7 +9,7 @@ VISTAS.inicio = {pintar: function(vista){
     el("p",{class:"ayuda",text:(p.tienda?p.tienda+" · ":"")+fLarga(hoyLocal())})
   ]));
   var avisos = el("div",{class:"avisos"}, [el("div",{class:"tarjeta cargando chica"},[el("div",{class:"spinner"})])]);
-  vista.appendChild(avisos);
+  if(!p.dueno) vista.appendChild(avisos);
 
   var mods = [
     {ruta:"apertura", icono:"☀️", titulo:"Apertura", texto:"Al llegar a la tienda"},
@@ -17,7 +17,9 @@ VISTAS.inicio = {pintar: function(vista){
     {ruta:"horarios", icono:"🗓️", titulo:"Horarios", texto:"Tu horario, disponibilidad y solicitudes"},
     {ruta:"cuenta", icono:"👤", titulo:"Mi cuenta", texto:"Datos y contraseña"}
   ];
-  if(p.jefe) mods.splice(2, 0,
+  var ver = {ruta:"cierres", icono:"🍨", titulo:"Ver cierres", texto:"Helados, insumos y caja por día"};
+  if(p.dueno) mods = [ver, mods[3]];
+  else if(p.verCierres) mods.splice(2, 0, ver,
     {ruta:"equipo", icono:"👥", titulo:"Horario del equipo", texto:"Ver y mover los turnos de todos"},
     {ruta:"registro", icono:"📋", titulo:"Aperturas y cierres", texto:"Quién abrió y quién cerró"});
   vista.appendChild(el("div",{class:"modulos"}, mods.map(function(m){
@@ -27,7 +29,8 @@ VISTAS.inicio = {pintar: function(vista){
 
   api("inicio").then(function(d){
     Sesion.perfil = d.perfil; Sesion.guardar();
-    if(!!p.jefe !== !!d.perfil.jefe){ if(rutaActual==="inicio") mostrar(); return; }   /* le cambiaron el rol: se muestran sus botones */
+    if(p.rol !== d.perfil.rol){ if(rutaActual==="inicio") mostrar(); return; }   /* le cambiaron el rol: se muestran sus botones */
+    if(d.perfil.dueno) return;
     avisos.innerHTML = "";
     /* Turno de hoy */
     var hoyTxt;
