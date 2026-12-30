@@ -59,11 +59,45 @@ function login_(d) {
   cache.remove(kInt);
   var token = (Utilities.getUuid() + Utilities.getUuid()).replace(/-/g, '');
   var dias = Number(ajuste_('Días de sesión', 30)) || 30;
-  conLock_(function () {
-    agregar_(HOJA.SESIONES, [[hash_(token), u.usuario, ahora_(), sumarDias_(hoy_(), dias)]]);
-    actualizar_(HOJA.USUARIOS, u._fila, { 'Último acceso': ahora_() });
-  });
+  try {
+    conLock_(function () {
+      agregar_(HOJA.SESIONES, [[hash_(token), u.usuario, ahora_(), sumarDias_(hoy_(), dias)]]);
+      actualizar_(HOJA.USUARIOS, u._fila, { 'Último acceso': ahora_() });
+    });
+  } catch (err) {
+    console.error('Login sin guardar la sesión: ' + ((err && err.message) || err));
+    token = tokenFirmado_(u);
+  }
   return { token: token, perfil: perfil_(u) };
+}
+
+/* Sesión de respaldo: si Google no deja guardar (por ejemplo, la cuenta sin espacio), igual se puede entrar.
+ * No se guarda en ninguna hoja: va firmada, dura 6 horas y deja de servir si cambia la contraseña. */
+var HORAS_RESPALDO = 6;
+
+function firma_(texto) {
+  var props = PropertiesService.getScriptProperties(), k = props.getProperty('FIRMA');
+  if (!k) {
+    var lock = LockService.getScriptLock();
+    lock.waitLock(5000);
+    try {
+      k = props.getProperty('FIRMA');
+      if (!k) { k = Utilities.getUuid() + Utilities.getUuid(); props.setProperty('FIRMA', k); }
+    } finally { lock.releaseLock(); }
+  }
+  return Utilities.base64EncodeWebSafe(Utilities.computeHmacSha256Signature(texto, k, Utilities.Charset.UTF_8));
+}
+
+function tokenFirmado_(u) {
+  var base = ['f', u.usuario, Date.now() + HORAS_RESPALDO * 3600e3, Utilities.getUuid()].join('~');
+  return base + '~' + firma_(base + '~' + u.clave);
+}
+
+function usuarioDeTokenFirmado_(token) {
+  var p = token.split('~');
+  if (p.length !== 5 || !(Number(p[2]) > Date.now())) return null;
+  var u = buscarUsuario_(p[1]);
+  return u && u.activo && u.clave && firma_(p.slice(0, 4).join('~') + '~' + u.clave) === p[4] ? u : null;
 }
 
 function usuarioDeToken_(token) {
@@ -71,6 +105,8 @@ function usuarioDeToken_(token) {
   if (token.length < 30) return null;
   var h = hash_(token);
   var cache = CacheService.getScriptCache();
+  if (cache.get('fin_' + h)) return null;
+  if (token.indexOf('f~') === 0) return usuarioDeTokenFirmado_(token);
   var usuario = cache.get('ses_' + h);
   if (!usuario) {
     var hoy = hoy_();
@@ -86,7 +122,10 @@ function usuarioDeToken_(token) {
 
 function salir_(u, d, token) {
   var h = hash_(String(token || ''));
-  CacheService.getScriptCache().remove('ses_' + h);
+  var cache = CacheService.getScriptCache();
+  cache.remove('ses_' + h);
+  cache.put('fin_' + h, '1', HORAS_RESPALDO * 3600);
+  if (String(token).indexOf('f~') === 0) return { ok: true };
   conLock_(function () {
     var filas = leer_(HOJA.SESIONES).filter(function (r) { return r['Token (hash)'] === h; }).map(function (r) { return r._fila; });
     borrarFilas_(HOJA.SESIONES, filas);

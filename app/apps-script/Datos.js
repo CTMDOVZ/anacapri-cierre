@@ -269,5 +269,6 @@ function guardarFoto_(dataUrl, nombre, clave) {
 function conLock_(fn) {
   var lock = LockService.getScriptLock();
   lock.waitLock(20000);
-  try { return fn(); } finally { lock.releaseLock(); }
+  /* flush: si Google no deja guardar, el error sale aquí y no después de haber respondido que sí. */
+  try { var r = fn(); SpreadsheetApp.flush(); return r; } finally { lock.releaseLock(); }
 }

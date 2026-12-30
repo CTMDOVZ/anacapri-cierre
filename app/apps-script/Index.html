@@ -792,6 +792,9 @@ VISTAS.inicio = {pintar: function(vista){
     if(p.rol !== d.perfil.rol){ if(rutaActual==="inicio") mostrar(); return; }   /* le cambiaron el rol: se muestran sus botones */
     if(d.perfil.dueno) return;
     avisos.innerHTML = "";
+    if(d.espacio>=90) avisos.appendChild(tarjetaAviso("⚠️", d.espacio>=100 ? "La cuenta de Google está llena" : "La cuenta de Google está al "+d.espacio+" %",
+      d.espacio>=100 ? "No se guardan cierres, horarios ni fotos. Toca aquí para liberar espacio." : "Si llega al 100 % no se podrá guardar nada. Toca aquí para liberar espacio.",
+      "rojo", function(){ window.open("https://one.google.com/storage","_blank","noopener"); }));
     /* Turno de hoy */
     var hoyTxt;
     if(d.turnosHoy.length){

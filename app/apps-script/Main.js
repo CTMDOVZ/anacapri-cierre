@@ -49,28 +49,47 @@ var RUTAS = {
 /* El dueño solo mira: cierres y horarios de todas las tiendas. */
 var RUTAS_DUENO = ['sesion', 'salir', 'cuenta.clave', 'inicio', 'cierres.ver', 'cierres.foto', 'equipo.horario'];
 
+/* Solo leen (o, como el login, se pueden repetir sin riesgo): si Google falla un momento, se intentan otra vez. */
+var REPETIBLES = ['login', 'sesion', 'inicio', 'disponibilidad.obtener', 'horario.obtener', 'equipo.horario', 'equipo.registro',
+  'solicitudes.listar', 'cierre.config', 'cierres.ver', 'cierres.foto', 'apertura.config'];
+
 function api(req) {
-  try {
-    req = req || {};
-    asegurarHojas_();
-    var accion = String(req.accion || '');
-    var datos = req.datos || {};
-    if (accion === 'login') return { ok: true, data: login_(datos) };
-    var u = usuarioDeToken_(req.token);
-    if (!u) return { ok: false, sesion: false, error: 'Tu sesión terminó. Vuelve a entrar.' };
-    var fn = RUTAS[accion];
-    if (!fn) throw err_('Acción desconocida.');
-    if (u.debeCambiar && accion !== 'cuenta.clave' && accion !== 'sesion' && accion !== 'salir') {
-      throw err_('Primero cambia tu contraseña.');
+  req = req || {};
+  try { return atender_(req); } catch (err) {
+    if (!esAviso_(err) && REPETIBLES.indexOf(String(req.accion || '')) >= 0) {
+      console.warn('Se repite ' + req.accion + ': ' + ((err && err.message) || err));
+      Utilities.sleep(700);
+      try { return atender_(req); } catch (err2) { err = err2; }
     }
-    if (esDueno_(u) && RUTAS_DUENO.indexOf(accion) < 0) throw err_('Tu cuenta es solo para ver los cierres y los horarios.');
-    return { ok: true, data: fn(u, datos, req.token) };
-  } catch (err) {
-    var m = String((err && err.message) || err);
-    if (m.indexOf('APP:') === 0) return { ok: false, error: m.slice(4) };
-    console.error((err && err.stack) || m);
-    return { ok: false, error: 'Error del servidor. Intenta de nuevo.' };
+    return { ok: false, error: mensajeError_(err) };
   }
+}
+
+function esAviso_(err) { return String((err && err.message) || err).indexOf('APP:') === 0; }
+
+function mensajeError_(err) {
+  var m = String((err && err.message) || err);
+  if (esAviso_(err)) return m.slice(4);
+  console.error((err && err.stack) || m);
+  if (/permiso necesario para acceder al documento|permission to access the requested document|storage quota|almacenamiento/i.test(m))
+    return 'No se guardó: la cuenta de Google de la app no deja guardar, seguramente porque se quedó sin espacio. Avisa al gerente.';
+  return 'Google no respondió. Espera un momento y vuelve a intentar.';
+}
+
+function atender_(req) {
+  asegurarHojas_();
+  var accion = String(req.accion || '');
+  var datos = req.datos || {};
+  if (accion === 'login') return { ok: true, data: login_(datos) };
+  var u = usuarioDeToken_(req.token);
+  if (!u) return { ok: false, sesion: false, error: 'Tu sesión terminó. Vuelve a entrar.' };
+  var fn = RUTAS[accion];
+  if (!fn) throw err_('Acción desconocida.');
+  if (u.debeCambiar && accion !== 'cuenta.clave' && accion !== 'sesion' && accion !== 'salir') {
+    throw err_('Primero cambia tu contraseña.');
+  }
+  if (esDueno_(u) && RUTAS_DUENO.indexOf(accion) < 0) throw err_('Tu cuenta es solo para ver los cierres y los horarios.');
+  return { ok: true, data: fn(u, datos, req.token) };
 }
 
 function err_(m) { return new Error('APP:' + m); }
@@ -89,6 +108,19 @@ function autorizar() {
 }
 
 /* ---------- Inicio ---------- */
+
+/* Porcentaje usado de la cuenta de Google (Drive + Gmail + Fotos). Al 100 % Google deja leer, pero no guardar nada. */
+function espacioUsado_() {
+  try {
+    var cache = CacheService.getScriptCache(), v = cache.get('espacio');
+    if (v === null) {
+      var q = Drive.About.get({ fields: 'storageQuota' }).storageQuota;
+      v = String(Number(q.limit) ? Math.floor(Number(q.usage) / Number(q.limit) * 1000) / 10 : 0);
+      cache.put('espacio', v, 900);
+    }
+    return Number(v);
+  } catch (err) { console.error((err && err.message) || err); return 0; }
+}
 
 function inicio_(u) {
   if (esDueno_(u)) return { perfil: perfil_(u), hoy: hoy_() };
@@ -109,6 +141,7 @@ function inicio_(u) {
     proximo: proximo,
     publicadoEstaSemana: semanaPublicada_(lunes, u.tienda),
     disponibilidad: { abierta: v.abierta, semana: v.semana, hasta: v.hasta, enviada: !!envio },
-    porResponder: porResponder
+    porResponder: porResponder,
+    espacio: esGerente_(u) ? espacioUsado_() : 0
   };
 }
